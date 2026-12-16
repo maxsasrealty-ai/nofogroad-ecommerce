@@ -1,0 +1,82 @@
+# ClearStride — React frontend storefront
+
+An independently designed, editable one-product e-commerce frontend, based on the functional flow of the reference anti-fog riding-mask storefront. It does not copy the original visual design, brand, text, or assets.
+
+## Run in VS Code
+
+Requirements: Node.js 18.0+ (Node 20+ recommended), npm.
+
+1. Extract this ZIP.
+2. Open the `clearstride-react` folder in VS Code.
+3. Open the integrated terminal and run:
+   ```bash
+   npm install
+   npm run dev
+   ```
+4. Open the local URL printed by Vite (usually http://localhost:5173).
+
+For a production build: `npm run build`. Preview it with `npm run preview`.
+
+## Editable files
+
+- `src/store.js`: brand, demo prices in INR, currency display rates, colours, options, product images, FAQs, reviews, policies.
+- `src/App.jsx`: page sections, selected pack/colour, comparison slider, cart state, navigation, overlays.
+- `src/styles.css`: global theme tokens, component styling and responsive breakpoints.
+- `src/components/Gallery.jsx`: image gallery, thumbnails, image preview.
+- `src/components/Cart.jsx`: cart drawer, quantity controls, remove and subtotal.
+- `src/components/Accordion.jsx`: expandable questions and product details.
+- `src/components/Overlay.jsx`: keyboard-accessible drawer and dialogs.
+- `public/images/`: replace the temporary generated concept photographs. To leave a blank slot, remove or rename the image; its caption will act as a fallback.
+- `index.html`: page title, SEO description and viewport.
+
+## Included frontend interactions
+
+- Photo selection, zoom, next/previous buttons.
+- Solo/winter pack selection and colour swatches, price/discount updates.
+- Currency switch using illustrative static conversion rates (not live FX).
+- Cart adding/removing, quantity control, calculated subtotal and localStorage persistence.
+- Mobile menu, sticky add-to-cart, dialogs with Escape/focus management.
+- FAQ, fit guide, shipping/returns information, comparison slider, sample review layout.
+- Checkout submits Cash on Delivery and Razorpay test-mode orders to Supabase. Tracking and support remain preview content.
+- Online payments use Razorpay Standard Checkout; payment confirmation comes only from server verification or the signed webhook.
+
+## Supabase checkout setup
+
+1. Copy `.env.example` to `.env.local` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`. Never add a Supabase secret or service-role key to a `VITE_` variable or frontend environment file.
+2. Authenticate and link the existing project from PowerShell:
+   ```powershell
+   npx supabase login
+   npx supabase link --project-ref YOUR_PROJECT_REF
+   ```
+   Apply migrations only when you are ready; this does not happen automatically:
+   ```powershell
+   npx supabase db push
+   ```
+   The pending migration is additive. It adds Razorpay payment fields, webhook deduplication, and server-only RPCs; it does not rewrite existing orders or historical item prices. Existing catalog migrations seed/update the configured product prices.
+3. Keep `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET` in Supabase Edge Function Secrets only. The first two must be Test Mode credentials and the webhook secret is generated when configuring the Test Mode webhook in Razorpay. Configure `ALLOWED_ORIGINS` with the exact deployed storefront origin (comma-separated for multiple origins):
+   ```powershell
+   npx supabase secrets set "ALLOWED_ORIGINS=https://your-store-domain.example"
+   $webhookSecret = Read-Host "Razorpay Test Mode webhook secret"
+   npx supabase secrets set "RAZORPAY_WEBHOOK_SECRET=$webhookSecret"
+   Remove-Variable webhookSecret
+   ```
+   Local checkout defaults to `http://localhost:5173` and `http://127.0.0.1:5173`. Edge Functions use Supabase's server-side `SUPABASE_SERVICE_ROLE_KEY`; never copy it into frontend configuration.
+4. After applying the migration, deploy the Edge Functions:
+   ```powershell
+   npx supabase functions deploy create-order
+   npx supabase functions deploy create-razorpay-order --no-verify-jwt
+   npx supabase functions deploy verify-razorpay-payment --no-verify-jwt
+   npx supabase functions deploy razorpay-webhook --no-verify-jwt
+   ```
+5. In Razorpay Test Mode, configure the webhook URL `https://YOUR_PROJECT_REF.supabase.co/functions/v1/razorpay-webhook` and subscribe to `payment.captured`, `payment.failed` and `order.paid`. Store the generated webhook signing secret as the Supabase `RAZORPAY_WEBHOOK_SECRET`.
+6. Run `npm run dev`. Orders and items can be reviewed in Supabase Dashboard > Table Editor. The public storefront can read active product rows only; it cannot read or modify orders.
+
+For Razorpay Test Mode, configure webhook events `payment.captured`, `payment.failed` and `order.paid` in the Razorpay Test Mode dashboard. Run test payments only with Razorpay's provided test instruments. Verify declined payments, closing the checkout window, and successful captured payments; a payment is not confirmed merely because the browser success handler ran. On a network interruption, keep the same checkout open and retry verification or wait for the signed webhook to reconcile the order.
+
+COD and Razorpay order endpoints reject bodies larger than 16 KiB. Payment status is set to paid only after the Edge Function validates the checkout signature and fetches a captured payment from Razorpay, or a signed webhook reconciles it. Ambiguous Razorpay order-creation outcomes are looked up by the unique receipt before any retry; if the gateway cannot confirm the order yet, the same checkout stays pending instead of risking duplicate gateway orders. Before public launch, configure the production origin, confirm the catalog, add/verify CAPTCHA or equivalent bot protection, and provide real privacy/terms, support and shipping policies. Razorpay is currently restricted to `rzp_test_` keys; use production keys/webhook secret only after a separate live-mode review.
+
+## Before launch
+
+All prices, rates, features, payment badges, specifications, offers, legal copy and reviews should be checked against the actual business. No product performance has been tested; the fog comparison is a visual simulation, not evidence. Replace placeholder content with verified supplier data, authentic images/reviews, support details and actual business policies. Shipment tracking, analytics and stock counts are not implemented.
+
+Images were generated as temporary placeholders using the built-in image generation tool. Brief: four original square product/lifestyle catalog views (orange and graphite silicone deflectors, Indian rider, winter-kit flat lay), no text or logos. They are concept mockups, not photos of a verified physical product.

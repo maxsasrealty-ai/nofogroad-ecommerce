@@ -1,0 +1,186 @@
+.circular-carousel {
+  --cc-fade: #000;
+  --cc-radius: 12px;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  outline: none;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.circular-carousel[data-dragging] {
+  cursor: grabbing;
+}
+
+.circular-carousel:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: -3px;
+}
+
+.circular-carousel__view,
+.circular-carousel__stage {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  perspective: 1700px;
+  transform-style: preserve-3d;
+}
+
+.circular-carousel__stage {
+  opacity: 0;
+  transition: opacity .45s ease;
+}
+
+.circular-carousel[data-ready] .circular-carousel__stage {
+  opacity: 1;
+}
+
+.circular-carousel__ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+}
+
+.circular-carousel__card {
+  position: absolute;
+  top: calc(var(--cc-card-height) / -2);
+  left: calc(var(--cc-card-width) / -2);
+  display: block;
+  width: var(--cc-card-width);
+  height: var(--cc-card-height);
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--cc-radius);
+  background: #dfe4dc;
+  box-shadow: 0 18px 38px rgba(17, 28, 24, .2);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  cursor: pointer;
+  transform-style: preserve-3d;
+  animation: none;
+}
+
+.circular-carousel[data-intro='rise'] .circular-carousel__card {
+  animation: circular-carousel-rise .8s cubic-bezier(.2, .75, .25, 1) both;
+}
+
+.circular-carousel[data-intro='assemble'] .circular-carousel__card {
+  animation: circular-carousel-assemble .8s cubic-bezier(.2, .75, .25, 1) both;
+}
+
+.circular-carousel__frame,
+.circular-carousel__shade {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+.circular-carousel__frame {
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.circular-carousel__frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.circular-carousel__shade {
+  background: var(--cc-fade);
+  opacity: var(--cc-depth, 0);
+  pointer-events: none;
+  transition: opacity .15s linear;
+}
+
+.circular-carousel__caption {
+  position: absolute;
+  right: 0;
+  bottom: 12px;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  color: var(--ink);
+  text-align: center;
+  pointer-events: none;
+}
+
+.circular-carousel__title {
+  display: flex;
+  max-width: 100%;
+  flex-direction: column;
+  align-items: center;
+  font-size: 15px;
+  font-weight: 700;
+  animation: circular-carousel-caption .4s ease both;
+}
+
+.circular-carousel__subtitle {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.circular-carousel__count {
+  color: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.circular-carousel__live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@keyframes circular-carousel-rise {
+  from { opacity: 0; translate: 0 34px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+@keyframes circular-carousel-assemble {
+  from { opacity: 0; scale: .78; }
+  to { opacity: 1; scale: 1; }
+}
+
+@keyframes circular-carousel-caption {
+  from { opacity: 0; translate: 0 6px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+@media (max-width: 780px) {
+  .circular-carousel__card {
+    border-radius: 8px;
+  }
+
+  .circular-carousel__caption {
+    bottom: 4px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .circular-carousel__stage,
+  .circular-carousel__title {
+    transition: none;
+    animation: none;
+  }
+
+  .circular-carousel__card {
+    animation: none;
+  }
+}
