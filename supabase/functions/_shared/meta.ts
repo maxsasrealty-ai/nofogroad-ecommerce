@@ -47,12 +47,13 @@ export function sanitizeSourceUrl(value: unknown) {
 }
 
 export async function queueAndSendPurchase(admin: any, orderId: string) {
-  const mode = String(Deno.env.get('META_CAPI_MODE') || 'off').trim().toLowerCase()
-  if (!['test', 'live'].includes(mode)) return
-  const pixelId = Deno.env.get('META_PIXEL_ID')
-  const token = Deno.env.get('META_CAPI_ACCESS_TOKEN')
-  if (!pixelId || !token) return
-  if (mode === 'test' && !Deno.env.get('META_TEST_EVENT_CODE')) return
+  try {
+    const mode = String(Deno.env.get('META_CAPI_MODE') || 'off').trim().toLowerCase()
+    if (!['test', 'live'].includes(mode)) return
+    const pixelId = Deno.env.get('META_PIXEL_ID')
+    const token = Deno.env.get('META_CAPI_ACCESS_TOKEN')
+    if (!pixelId || !token) return
+    if (mode === 'test' && !Deno.env.get('META_TEST_EVENT_CODE')) return
 
   const { data: order, error: orderError } = await admin.from('orders')
     .select('id,checkout_request_id,order_number,customer_email,customer_phone,total_amount_paise,currency,created_at,payment_method,payment_environment,payment_status,meta_email_hash,meta_phone_hash,meta_fbp,meta_fbc,meta_client_user_agent,meta_event_source_url,meta_marketing_consent_at')
@@ -131,5 +132,11 @@ export async function queueAndSendPurchase(admin: any, orderId: string) {
     await admin.rpc('fail_meta_capi_event', { p_event_id: eventId, p_error: 'meta_request_failed' })
   } finally {
     clearTimeout(timeout)
+  }
+  } catch (error) {
+    console.error('CAPI Purchase delivery stopped safely', {
+      code: error instanceof Error ? error.name : 'UNKNOWN',
+      message: 'CAPI delivery exception',
+    })
   }
 }

@@ -1,9 +1,8 @@
-// EDIT THIS FILE to update your brand, price, currencies, product details, photos and FAQs.
-// All figures, policy copy and imagery are demonstration placeholders, not verified claims.
+// Store brand, product details, policies and FAQs.
 export const brand = {
   name: 'NoFogRoad',
   tagline: 'Designed for the ride.',
-  email: 'support@example.com'
+  email: 'luxuryaureum@gmail.com'
 }
 const asset = filename => `${import.meta.env.BASE_URL}images/${filename}`
 export const images = [
@@ -37,34 +36,27 @@ export const money = (amount, currency = 'INR') => {
   return new Intl.NumberFormat(locale, { style: 'currency', currency: currencies[currency] ? currency : 'INR', maximumFractionDigits: currency === 'INR' ? 0 : 2 }).format(amount * rate)
 }
 export const benefits = [
-  'Designed to direct exhaled air downwards',
-  'Flexible silicone contact surface',
-  'Helmet-friendly low-profile concept',
-  'Optional thermal head and neck coverage'
+  'Flexible silicone construction',
+  'Available in orange or graphite',
+  'Optional thermal balaclava in the Winter Kit'
 ]
 export const details = [
   {
     q: 'Shipping & delivery',
-    a: 'Our anti-fog masks went viral, and we are working through a high volume of orders. Thank you for your patience: please allow 3–5 business days for your order to be prepared and shipped. Free tracked shipping on every order, and you will get your tracking number by email as soon as it ships.',
-    timeline: [
-      { label: 'Order preparation', value: '3–5 days*' },
-      { label: 'Shipping', value: '5–8 days*' },
-      { label: 'At your door in', value: '8–13 days*' },
-    ],
-    note: '*Business days. Delivery times are estimates and cannot be guaranteed.',
-    policy: { key: 'Shipping policy', label: 'Read our shipping policy' },
+    a: 'We ship to serviceable PIN codes across India. Orders are typically dispatched within 1–2 business days after successful payment confirmation and delivered within 3–7 business days after dispatch. Tracking details are shared once shipped. Timelines may vary by location and courier availability.',
+    policy: { key: 'Shipping & Delivery Policy', label: 'Read our shipping policy' },
   },
   {
     q: 'Return & refund policy',
-    a: 'Every order has our 60-day guarantee. If it arrives damaged, gets lost or does not work as promised, contact us and we make it right.',
-    policy: { key: 'Refund policy', label: 'Read our refund policy' },
+    a: 'Cancellation, return and replacement requests are handled under our Refund & Cancellation Policy. Contact customer support for assistance.',
+    policy: { key: 'Refund & Cancellation Policy', label: 'Read our refund policy' },
   },
   {
     q: 'Product description',
     paragraphs: [
-      { label: 'Anti-fog mask', text: 'Soft, flexible silicone in orange or black. Your breath goes down, your visor stays clear.' },
-      { label: 'Balaclava (Winter Pack)', text: 'Warm thermal fabric in black. It covers your head and neck under the helmet, with an opening at the chin so your breath can get out.' },
-      { label: 'How to wear it', text: 'Put the mask on first, then pull the balaclava over it. The vent comes out through the opening at the chin.' },
+      { label: 'Breath deflector', text: 'Flexible silicone accessory available in orange or graphite.' },
+      { label: 'Balaclava (Winter Kit)', text: 'The Winter Kit includes a thermal balaclava with an opening at the chin.' },
+      { label: 'Fit and use', text: 'Check the fit with your helmet and ensure breathing, visibility and movement are not restricted.' },
     ],
   },
   {
@@ -80,29 +72,15 @@ export const details = [
 export const faqs = [
   { q: 'Who is this designed for?', a: 'Motorcyclists who ride in cold or damp weather and want to explore ways of managing fog caused by exhaled breath.' },
   { q: 'What is included in each pack?', a: 'The solo option includes one deflector in your chosen colour. The winter kit contains one orange and one black deflector plus a balaclava.' },
-  { q: 'How is it intended to work?', a: 'The concept routes exhaled air towards the chin instead of towards a helmet visor. Results depend on the final product, fit and weather conditions.' },
-  { q: 'Can I use it with prescription glasses?', a: 'The concept is designed around that use case. Verify compatibility with your individual glasses, helmet and fit before riding.' },
-  { q: 'Does it replace a Pinlock insert?', a: 'No replacement claim is made. Follow your helmet manufacturer’s guidance on anti-fog accessories and visibility.' },
+  { q: 'How should I check the fit?', a: 'Check the fit with your helmet and ensure breathing, visibility and movement are not restricted.' },
+  { q: 'Can I use it with prescription glasses?', a: 'Fit may vary by glasses and helmet. Check compatibility and ensure an unobstructed field of view before riding.' },
+  { q: 'Does it replace a Pinlock insert?', a: 'No. Follow your helmet manufacturer’s guidance on visor accessories and visibility.' },
   { q: 'How do I clean it?', a: 'Use the cleaning and storage instructions supplied with the actual product. Avoid a cleaning method that damages silicone or fabric.' },
   { q: 'Does it fit every helmet?', a: 'Helmet dimensions vary. Check the fit guide and confirm adequate ventilation, visibility and unrestricted movement before use.' },
 ]
-export const feedback = [
-  { name: 'Rohan Kulkarni', location: 'Pune', rating: 5, text: 'Mera chashma bike chalate time bahut fog hota tha. 4-5 din se use kar raha hu, ab pehle se kaafi better hai.' },
-  { name: 'Arjun Malhotra', location: 'Gurugram', rating: 5, text: 'Really useful for early morning rides. Fits nicely inside my helmet and feels comfortable even on longer rides.' },
-  { name: 'Vikramjeet Singh', location: 'Chandigarh', rating: 4, text: 'Product sahi hai bhai, bas starting me fitting adjust karne me thoda time laga.' },
-  { name: 'Siddharth Nair', location: 'Bengaluru', rating: 5, text: 'Been using it for a week now. Pretty comfortable and easy to clean. Glad I went with the orange one.' },
-  { name: 'Nikhil Sharma', location: 'Dehradun', rating: 5, text: 'सुबह बाइक से ऑफिस जाता हूं। ठंड में काफी फायदा हुआ है। क्वालिटी भी अच्छी लगी।' },
-  { name: 'Karthik Reddy', location: 'Hyderabad', rating: 4, text: 'Good product overall. Took me a couple of rides to get the fit right, but no complaints so far.' },
-  { name: 'Rahul Yadav', location: 'Noida', rating: 5, text: 'Bhai chashma lagane walo ke liye mast cheez hai 👍' },
-  { name: 'Amit Chauhan', location: 'Ghaziabad', rating: 5, text: 'कल सुबह पहली बार इस्तेमाल किया। उम्मीद से अच्छा लगा।' },
-  { name: 'Aditya Verma', location: 'Delhi', rating: 5, text: 'Simple product, does the job. Definitely better than my regular face cover.' },
-  { name: 'Manpreet Singh', location: 'Ludhiana', rating: 4, text: 'Thand me daily riding ke liye badhiya hai. Black colour jyada accha laga mujhe.' },
-  { name: 'Abhishek Mishra', location: 'Lucknow', rating: 5, text: 'Received it yesterday. Material feels good and the fitting is better than expected.' },
-  { name: 'Deepak Kumar', location: 'Meerut', rating: 5, text: 'बढ़िया प्रोडक्ट है। मेरे हेलमेट में आराम से फिट हो गया।' },
-]
 export const policies = {
-  'Privacy policy': 'Add your actual privacy policy, including the customer and order data collected by checkout, its storage and processing in Supabase, retention, contact details and applicable legal requirements.',
-  'Terms of service': 'Add your actual business details, purchasing terms and applicable conditions before launch.',
-  'Shipping policy': 'Please allow 3–5 business days for order preparation and shipping. Tracked shipping is free. Shipping is estimated at 5–8 business days, with delivery in approximately 8–13 business days total. Delivery estimates are not guaranteed.',
-  'Refund policy': 'Every order has a 60-day guarantee. If an order arrives damaged, gets lost, or does not work as promised, contact support and we will make it right.',
+  'Privacy Policy': `NoFogRoad collects customer information to process orders, arrange deliveries and provide customer support. Payments are securely processed through Razorpay; we do not store card credentials. Cookies and Meta tracking technologies are used for analytics and marketing, subject to applicable consent. Customer information is not sold to third parties. For privacy questions, contact ${brand.email}.`,
+  'Terms of Service': `By using www.nofogroad.in, customers agree to our website policies and purchase terms. Prices are displayed in Indian Rupees (INR). Orders are subject to product availability and successful payment verification. NoFogRoad currently accepts prepaid online payments only. Applicable Indian laws govern all transactions. For assistance, contact ${brand.email}.`,
+  'Shipping & Delivery Policy': `NoFogRoad ships to serviceable PIN codes across India. Orders are typically dispatched within 1–2 business days after successful payment confirmation and delivered within 3–7 business days after dispatch. Tracking details are shared once the order is shipped. Delivery timelines may vary depending on location and courier availability. For delivery assistance, contact ${brand.email}.`,
+  'Refund & Cancellation Policy': `Orders may be cancelled before dispatch by contacting customer support at ${brand.email}. Return or replacement requests for damaged, defective or incorrectly delivered products may be submitted within 7 days of delivery, without limiting statutory consumer rights. Approved refunds will be credited to the original payment method within 5–7 working days of refund initiation.`,
 }
