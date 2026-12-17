@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, LockKeyhole, Truck } from 'lucide-react'
 import { colors, images, money, packs, productIds } from '../store'
 import { supabase } from '../lib/supabase'
@@ -132,9 +132,10 @@ export default function Checkout({ cart, idempotencyKey, onSuccess }) {
   const signature = cartSignature(cart)
   const [details, setDetails] = useState(() => loadDetails(signature))
   const [pendingPayment, setPendingPayment] = useState(() => getStoredPendingPayment(signature))
-  const [paymentMethod, setPaymentMethod] = useState(() => pendingPayment ? 'razorpay' : 'cash_on_delivery')
+  const [paymentMethod, setPaymentMethod] = useState('razorpay')
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [codUnavailable, setCodUnavailable] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [retryWithNewOrder, setRetryWithNewOrder] = useState(false)
   const submittingRef = useRef(false)
@@ -143,6 +144,17 @@ export default function Checkout({ cart, idempotencyKey, onSuccess }) {
     const { pack } = getProduct(item)
     return sum + pack.price * item.qty
   }, 0)
+
+  useEffect(() => {
+    if (!codUnavailable) return
+    const timeout = window.setTimeout(() => setCodUnavailable(''), 5000)
+    return () => window.clearTimeout(timeout)
+  }, [codUnavailable])
+
+  function showCodUnavailable() {
+    setPaymentMethod('razorpay')
+    setCodUnavailable('Cash on Delivery is currently unavailable. Please continue with secure online payment.')
+  }
 
   function updateField(event) {
     const next = { ...details, [event.target.name]: event.target.value }
@@ -208,7 +220,7 @@ export default function Checkout({ cart, idempotencyKey, onSuccess }) {
         }
         setPendingPayment(null)
         setNotice('')
-        setError('Payment was not completed. You can try online payment again or choose Cash on Delivery.')
+        setError('Payment was not completed. You can try secure online payment again.')
         return
       }
       setNotice(data?.message || 'Payment is not captured yet. We will not mark this order paid until Razorpay confirms capture.')
@@ -278,7 +290,7 @@ export default function Checkout({ cart, idempotencyKey, onSuccess }) {
     }
     const checkout = new window.Razorpay(options)
     checkout.on('payment.failed', () => {
-      setError('Payment failed. Your cart is unchanged. You can retry online payment or choose Cash on Delivery.')
+      setError('Payment failed. Your cart is unchanged. You can retry secure online payment.')
       setNotice('')
     })
     checkout.open()
@@ -320,27 +332,11 @@ export default function Checkout({ cart, idempotencyKey, onSuccess }) {
     setError('')
     setNotice(paymentMethod === 'razorpay' ? 'Preparing secure online payment…' : '')
     try {
-      if (paymentMethod === 'razorpay') {
-        await beginRazorpayPayment(details, phone)
-      } else {
-        const { data, error: requestError } = await supabase.functions.invoke('create-order', {
-          body: {
-            checkout_request_id: idempotencyKey,
-            customer: { ...details, customer_phone: phone },
-            attribution: getAttribution(),
-            items: cart.map(item => ({
-              product_id: getProduct(item).productId,
-              quantity: item.qty,
-            })),
-            payment_method: 'cash_on_delivery',
-          },
-        })
-        if (requestError) throw await getFunctionError(requestError, 'The order could not be submitted. Please try again.')
-        if (!data?.order_number || !Number.isSafeInteger(data.total_amount_paise)) {
-          throw new Error('The server returned an invalid order confirmation. Your bag has been kept; retry with the same checkout.')
-        }
-        onSuccess(data, cart)
+      if (paymentMethod !== 'razorpay') {
+        showCodUnavailable()
+        return
       }
+      await beginRazorpayPayment(details, phone)
     } catch (requestError) {
       setError(requestError.message || 'The order could not be submitted. Please try again.')
       setNotice('')
@@ -432,9 +428,12 @@ export default function Checkout({ cart, idempotencyKey, onSuccess }) {
         </div>
         <div className="checkout-payment">
           <h3>Payment method</h3>
-          <label className={'checkout-payment-option'+(paymentMethod === 'cash_on_delivery' ? ' selected' : '')} onClick={() => { setPaymentMethod('cash_on_delivery'); setNotice(''); setError('') }}>
-            <input type="radio" name="payment" value="cash_on_delivery" checked={paymentMethod === 'cash_on_delivery'} disabled={Boolean(pendingPayment)} onChange={() => { setPaymentMethod('cash_on_delivery'); setNotice(''); setError('') }}/>
-            <span><strong>Cash on Delivery</strong><small>Pay when your order arrives</small></span>
+          <label className="checkout-payment-option cod-unavailable" onClick={showCodUnavailable}>
+            <input type="radio" name="payment" value="cash_on_delivery" checked={false} onChange={showCodUnavailable}/>
+            <span>
+              <strong>Cash on Delivery</strong>
+              <small>Currently unavailable</small>
+            </span>
           </label>
           <label className={'checkout-payment-option'+(paymentMethod === 'razorpay' ? ' selected' : '')} onClick={() => { setPaymentMethod('razorpay'); setNotice(''); setError('') }}>
             <input type="radio" name="payment" value="razorpay" checked={paymentMethod === 'razorpay'} disabled={Boolean(pendingPayment)} onChange={() => { setPaymentMethod('razorpay'); setNotice(''); setError('') }}/>
@@ -454,16 +453,17 @@ export default function Checkout({ cart, idempotencyKey, onSuccess }) {
       setError('A new online payment attempt is ready. Review your details and retry.')
     }}>Start a new online payment attempt</button>}
     {notice && <p className="checkout-payment-notice" role="status">{notice}</p>}
+    {codUnavailable && <p className="checkout-payment-notice cod-unavailable-message" role="status" aria-live="polite">{codUnavailable}</p>}
     <div className="checkout-submit-row">
-      <p><LockKeyhole size={15}/> {paymentMethod === 'razorpay' ? 'Payment is verified by our server before order confirmation.' : 'Your order is securely submitted. Pay on delivery.'}</p>
+      <p><LockKeyhole size={15}/> Payment is verified by our server before order confirmation.</p>
       {pendingPayment
         ? <button className="primary-button" type="button" disabled={submitting || !cart.length} onClick={() => void verifyPayment(pendingPayment)}>
           {submitting ? 'Verifying payment…' : <>Retry verification <ArrowRight size={18}/></>}
         </button>
         : <button className="primary-button" type="submit" disabled={submitting || !cart.length}>
           {submitting
-            ? (paymentMethod === 'razorpay' ? 'Preparing payment…' : 'Placing order…')
-            : paymentMethod === 'razorpay' ? <>Pay online <ArrowRight size={18}/></> : <>Place COD order <ArrowRight size={18}/></>}
+            ? 'Preparing payment…'
+            : <>Pay Securely · {money(subtotal)} <ArrowRight size={18}/></>}
         </button>}
     </div>
     <p className="checkout-shipping-note"><Truck size={15}/> Free shipping applied to this order.</p>

@@ -181,8 +181,11 @@ Deno.serve(async request => {
     return response(400, { error: 'Invalid JSON request.' }, origin)
   }
 
-  if (payload.payment_method !== 'cash_on_delivery') {
-    return response(400, { error: 'Only Cash on Delivery is currently available.' }, origin)
+  if (payload.payment_method === 'cash_on_delivery') {
+    return response(410, { error: 'Cash on Delivery is currently unavailable. Please continue with secure online payment.' }, origin)
+  }
+  if (payload.payment_method !== 'razorpay') {
+    return response(400, { error: 'Only secure online payment is currently available.' }, origin)
   }
   if (typeof payload.checkout_request_id !== 'string'
     || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(payload.checkout_request_id)) {
@@ -210,23 +213,46 @@ Deno.serve(async request => {
     const suppliedAttribution = payload.attribution && typeof payload.attribution === 'object'
       ? payload.attribution as Record<string, unknown>
       : null
-    const attribution = {
-      meta_email_hash: suppliedAttribution ? await sha256(customer.customer_email) : null,
-      meta_phone_hash: suppliedAttribution
-        ? await sha256('91' + customer.customer_phone.replace(/\D/g, '').replace(/^91/, '')) : null,
-      fbp: suppliedAttribution && typeof suppliedAttribution.fbp === 'string' ? suppliedAttribution.fbp.slice(0, 200) : null,
-      fbc: suppliedAttribution && typeof suppliedAttribution.fbc === 'string' ? suppliedAttribution.fbc.slice(0, 200) : null,
-      client_user_agent: suppliedAttribution && typeof suppliedAttribution.client_user_agent === 'string'
-        ? suppliedAttribution.client_user_agent.slice(0, 500) : null,
-      event_source_url: suppliedAttribution ? sanitizeSourceUrl(suppliedAttribution.event_source_url) : null,
+    let attribution: Record<string, unknown> | null = null
+    if (suppliedAttribution) {
+      try {
+        attribution = {
+          meta_email_hash: await sha256(customer.customer_email),
+          meta_phone_hash: await sha256('91' + customer.customer_phone.replace(/\D/g, '').replace(/^91/, '')),
+          fbp: typeof suppliedAttribution.fbp === 'string' ? suppliedAttribution.fbp.slice(0, 200) : null,
+          fbc: typeof suppliedAttribution.fbc === 'string' ? suppliedAttribution.fbc.slice(0, 200) : null,
+          client_user_agent: typeof suppliedAttribution.client_user_agent === 'string'
+            ? suppliedAttribution.client_user_agent.slice(0, 500) : null,
+          event_source_url: sanitizeSourceUrl(suppliedAttribution.event_source_url),
+        }
+      } catch {
+        console.error('COD attribution preparation failed safely.')
+        attribution = null
+      }
     }
-    const { data, error } = await admin.rpc('create_cod_order', {
+
+    let rpcResult = await admin.rpc('create_cod_order', {
       p_customer: customer,
       p_items: items,
       p_checkout_request_id: payload.checkout_request_id,
       p_rate_limit_key: key,
-      p_attribution: attribution,
+      p_attribution: attribution || {},
     })
+
+    if (rpcResult.error
+      && (
+        rpcResult.error.code === 'PGRST202'
+        || /create_cod_order.*function|could not find.*create_cod_order/i.test(rpcResult.error.message || '')
+      )) {
+      rpcResult = await admin.rpc('create_cod_order', {
+        p_customer: customer,
+        p_items: items,
+        p_checkout_request_id: payload.checkout_request_id,
+        p_rate_limit_key: key,
+      })
+    }
+
+    const { data, error } = rpcResult
 
     if (error) {
       if (error.message.includes('rate_limited')) {
@@ -235,11 +261,25 @@ Deno.serve(async request => {
       if (error.message.includes('invalid_order') || error.message.includes('product_unavailable')) {
         return response(400, { error: 'An item in your bag is no longer available. Refresh the page and try again.' }, origin)
       }
-      console.error('Order creation failed:', error.code, error.message)
+      console.error('COD order RPC failed', {
+        code: error.code || 'UNKNOWN',
+        message: error.message || 'No diagnostic message',
+        details: error.details || null,
+        hint: error.hint || null,
+      })
       return response(500, { error: 'We could not place your order. Your bag is unchanged; please retry.' }, origin)
     }
 
-    if (data?.order_id) await queueAndSendPurchase(admin, data.order_id)
+    if (data?.order_id) {
+      try {
+        await queueAndSendPurchase(admin, data.order_id)
+      } catch (trackingError) {
+        console.error('COD CAPI delivery failed safely', {
+          code: trackingError instanceof Error ? trackingError.name : 'UNKNOWN',
+          message: 'CAPI delivery exception ignored after successful order creation',
+        })
+      }
+    }
     return response(200, {
       order_id: data.order_id,
       order_number: data.order_number,
@@ -249,7 +289,10 @@ Deno.serve(async request => {
       payment_status: data.payment_status,
     }, origin)
   } catch (error) {
-    console.error('Unexpected order function failure:', error)
+    console.error('Unexpected COD order function failure', {
+      code: error instanceof Error ? error.name : 'UNKNOWN',
+      message: 'COD request execution exception',
+    })
     return response(500, { error: 'We could not place your order. Your bag is unchanged; please retry.' }, origin)
   }
 })

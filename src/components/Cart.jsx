@@ -20,6 +20,6 @@ export default function Cart({cart,currency,changeQty,remove,onClose,onCheckout}
         })}
       </> : <div className="empty-cart"><ShoppingBag size={42} strokeWidth={1.3}/><h3>Your bag is empty</h3><p>Choose your winter riding gear to get started.</p><button className="primary-button" onClick={onClose}>Continue shopping <ArrowRight size={17}/></button></div>}
     </div>
-    {!!cart.length && <div className="cart-footer"><div className="total-line"><span>Subtotal</span><strong>{money(total,currency)}</strong></div><p>Free shipping. Pay by Cash on Delivery at checkout.</p><button className="primary-button" onClick={onCheckout}>Continue to checkout <ArrowRight size={20}/></button></div>}
+    {!!cart.length && <div className="cart-footer"><div className="total-line"><span>Subtotal</span><strong>{money(total,currency)}</strong></div><p>Free shipping. Secure prepaid checkout with Razorpay.</p><button className="primary-button" onClick={onCheckout}>Continue to checkout <ArrowRight size={20}/></button></div>}
   </Overlay>
 }

@@ -2996,6 +2996,22 @@ p {
   box-shadow: inset 0 0 0 1px var(--accent);
 }
 
+.checkout-payment-option.cod-unavailable {
+  background: #f8f7f6;
+  border-style: dashed;
+  opacity: .72;
+}
+
+.checkout-payment-option.cod-unavailable strong,
+.checkout-payment-option.cod-unavailable small {
+  color: var(--muted);
+}
+
+.cod-unavailable-message {
+  border-color: #e5b89f;
+  color: #7a3d1c;
+}
+
 .checkout-error {
   margin-top: 15px;
   padding: 11px 12px;
