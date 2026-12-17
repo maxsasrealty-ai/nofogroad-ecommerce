@@ -11,6 +11,7 @@ import {
   validateCustomer,
   validateItems,
 } from '../_shared/razorpay.ts'
+import { sha256, sanitizeSourceUrl } from '../_shared/meta.ts'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const TOKEN = /^[0-9a-f]{64}$/
@@ -23,6 +24,7 @@ function paymentResponse(
 ) {
   return jsonResponse(status, {
     status: order.payment_status,
+    order_id: order.order_id,
     order_number: order.order_number,
     total_amount_paise: order.amount,
     currency: order.currency,
@@ -107,6 +109,19 @@ Deno.serve(async request => {
     const admin = createClient(supabaseUrl, serviceRoleKey, {
       auth: { autoRefreshToken: false, persistSession: false },
     })
+    const suppliedAttribution = payload.attribution && typeof payload.attribution === 'object'
+      ? payload.attribution as Record<string, unknown>
+      : null
+    const attribution = {
+      meta_email_hash: suppliedAttribution ? await sha256(customer.customer_email) : null,
+      meta_phone_hash: suppliedAttribution
+        ? await sha256('91' + customer.customer_phone.replace(/\D/g, '').replace(/^91/, '')) : null,
+      fbp: suppliedAttribution && typeof suppliedAttribution.fbp === 'string' ? suppliedAttribution.fbp.slice(0, 200) : null,
+      fbc: suppliedAttribution && typeof suppliedAttribution.fbc === 'string' ? suppliedAttribution.fbc.slice(0, 200) : null,
+      client_user_agent: suppliedAttribution && typeof suppliedAttribution.client_user_agent === 'string'
+        ? suppliedAttribution.client_user_agent.slice(0, 500) : null,
+      event_source_url: suppliedAttribution ? sanitizeSourceUrl(suppliedAttribution.event_source_url) : null,
+    }
     const { data: localOrder, error: createError } = await admin.rpc('create_razorpay_local_order', {
       p_customer: customer,
       p_items: items,
@@ -130,6 +145,12 @@ Deno.serve(async request => {
       }, origin)
     }
 
+    await admin.rpc('store_meta_attribution', {
+      p_order_id: localOrder.order_id,
+      p_guest_token_hash: tokenHash,
+      p_attribution: attribution,
+    })
+
     const { data: claimed, error: claimError } = await admin.rpc('claim_razorpay_order_creation', {
       p_order_id: localOrder.order_id,
       p_guest_token_hash: tokenHash,
@@ -142,6 +163,7 @@ Deno.serve(async request => {
     if (claimed.action === 'paid') {
       return jsonResponse(200, {
         status: 'paid',
+        order_id: claimed.order_id,
         order_number: claimed.order_number,
         total_amount_paise: claimed.amount,
         currency: claimed.currency,

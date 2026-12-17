@@ -71,6 +71,30 @@ For a production build: `npm run build`. Preview it with `npm run preview`.
 5. In Razorpay Test Mode, configure the webhook URL `https://YOUR_PROJECT_REF.supabase.co/functions/v1/razorpay-webhook` and subscribe to `payment.captured`, `payment.failed` and `order.paid`. Store the generated webhook signing secret as the Supabase `RAZORPAY_WEBHOOK_SECRET`.
 6. Run `npm run dev`. Orders and items can be reviewed in Supabase Dashboard > Table Editor. The public storefront can read active product rows only; it cannot read or modify orders.
 
+## Admin dashboard setup
+
+The private dashboard is available at `/admin`. It uses Supabase email/password Auth; there is no public registration. Disable new user sign-ups in Supabase Dashboard > Authentication > Settings, then apply the new admin migration along with the existing migrations:
+
+```powershell
+npx supabase db push
+```
+
+Create the first account manually in Supabase Dashboard > Authentication > Users > Add user. Then, in SQL Editor, authorize only that account using its Auth user UUID:
+
+```sql
+insert into public.admin_users (user_id)
+values ('AUTH_USER_UUID')
+on conflict (user_id) do update set is_active = true;
+```
+
+The admin account must sign in with that email/password at `https://YOUR_STORE_DOMAIN/admin`. To revoke access, run `update public.admin_users set is_active = false where user_id = 'AUTH_USER_UUID';`. The allowlist has no client write policy. Orders and customer details are served only through authenticated, allowlist-checked database functions; the fulfilment function can change only order status, courier and tracking fields. It enforces valid status transitions and cannot change payment state, payment IDs, or totals. The summary excludes Razorpay Test Mode payments from paid revenue.
+
+No Edge Function deployment is needed for the dashboard; its server-side authorization and data access are enforced by the migration's PostgreSQL RPC functions. The project includes Vercel rewrites for `/admin` and its nested paths so a direct visit or refresh serves the SPA. After applying the migration and creating the allowlisted user, deploy the frontend to Vercel:
+
+```powershell
+npm run build
+```
+
 For Razorpay Test Mode, configure webhook events `payment.captured`, `payment.failed` and `order.paid` in the Razorpay Test Mode dashboard. Run test payments only with Razorpay's provided test instruments. Verify declined payments, closing the checkout window, and successful captured payments; a payment is not confirmed merely because the browser success handler ran. On a network interruption, keep the same checkout open and retry verification or wait for the signed webhook to reconcile the order.
 
 COD and Razorpay order endpoints reject bodies larger than 16 KiB. Payment status is set to paid only after the Edge Function validates the checkout signature and fetches a captured payment from Razorpay, or a signed webhook reconciles it. Ambiguous Razorpay order-creation outcomes are looked up by the unique receipt before any retry; if the gateway cannot confirm the order yet, the same checkout stays pending instead of risking duplicate gateway orders. Before public launch, configure the production origin, confirm the catalog, add/verify CAPTCHA or equivalent bot protection, and provide real privacy/terms, support and shipping policies. Razorpay is currently restricted to `rzp_test_` keys; use production keys/webhook secret only after a separate live-mode review.

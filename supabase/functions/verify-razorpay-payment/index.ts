@@ -11,6 +11,7 @@ import {
   readBoundedJson,
   sha256Hex,
 } from '../_shared/razorpay.ts'
+import { queueAndSendPurchase } from '../_shared/meta.ts'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const TOKEN = /^[0-9a-f]{64}$/
@@ -79,8 +80,10 @@ Deno.serve(async request => {
     }
     if (!order) return jsonResponse(404, { error: 'Checkout authorization was not found.' }, origin)
     if (order.payment_status === 'paid') {
+      await queueAndSendPurchase(admin, order.id)
       return jsonResponse(200, {
         status: 'paid',
+        order_id: order.id,
         order_number: order.order_number,
         total_amount_paise: order.total_amount_paise,
         currency: order.currency,
@@ -141,8 +144,13 @@ Deno.serve(async request => {
       }, origin)
     }
 
+    if (updated.status === 'paid') {
+      await queueAndSendPurchase(admin, order.id)
+    }
+
     return jsonResponse(200, {
       status: updated.status,
+      order_id: order.id,
       order_number: updated.order_number,
       total_amount_paise: updated.total_amount_paise,
       currency: order.currency,

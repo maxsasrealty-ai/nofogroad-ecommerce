@@ -7,6 +7,7 @@ import {
   razorpayRequest,
   sha256BytesHex,
 } from '../_shared/razorpay.ts'
+import { queueAndSendPurchase } from '../_shared/meta.ts'
 
 const MAX_BODY_BYTES = 64 * 1024
 
@@ -185,6 +186,13 @@ Deno.serve(async request => {
     if (error || result?.error) {
       console.error('Could not process Razorpay webhook:', error?.code)
       return jsonResponse(503, { error: 'Webhook processing will be retried.' })
+    }
+    if (result.status === 'paid') {
+      const { data: paidOrder } = await admin.from('orders')
+        .select('id')
+        .eq('razorpay_order_id', razorpayOrderId)
+        .maybeSingle()
+      if (paidOrder?.id) await queueAndSendPurchase(admin, paidOrder.id)
     }
     return jsonResponse(200, { status: result.status })
   } catch (error) {

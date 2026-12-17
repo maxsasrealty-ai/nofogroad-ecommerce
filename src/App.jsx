@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowDown, ArrowRight, ArrowUpRight, Check, ChevronDown, CircleHelp, CloudFog, Headphones, Menu, Mountain, Package, ShieldCheck, ShoppingBag, Thermometer, Truck, Wind, X } from 'lucide-react'
-import { brand, benefits, colors, details, faqs, feedback, images, money, packs, policies } from './store'
+import { brand, benefits, colors, details, faqs, feedback, images, money, packs, policies, productIds } from './store'
 import Accordion from './components/Accordion'
 import Cart from './components/Cart'
 import Gallery, { Photo } from './components/Gallery'
@@ -8,6 +8,7 @@ import Overlay from './components/Overlay'
 import CircularCarousel from './components/CircularCarousel'
 import Checkout from './components/Checkout'
 import OrderConfirmation from './components/OrderConfirmation'
+import { getMarketingConsent, initMetaPixel, setMarketingConsent, trackMetaEvent } from './lib/metaPixel'
 const nav = [{ label:'Home', href:'#home' },{ label:'Shop', href:'#shop' },{ label:'FAQ', href:'#faq' },{ label:'Contact', href:'#contact' }]
 const STORAGE = 'clearstride:cart:v1'
 const CHECKOUT_STORAGE = 'clearstride:checkout-request:v1'
@@ -48,23 +49,73 @@ function App(){
   const [tracking,setTracking]=useState('')
   const [trackingResult,setTrackingResult]=useState(false)
   const [slider,setSlider]=useState(50)
+  const [consentChoice,setConsentChoice]=useState(()=>getMarketingConsent())
+  const [showConsent,setShowConsent]=useState(()=>{
+    try { return localStorage.getItem('nofogroad:marketing-consent:v1') === null }
+    catch { return true }
+  })
+  const pageViewTracked=useRef(false)
   const pack=packs.find(p=>p.id===packId)
   const color=colors.find(c=>c.id===colorId)
   const count=useMemo(()=>cart.reduce((sum,i)=>sum+i.qty,0),[cart])
   const closeOverlay=useCallback(()=>setOverlay(null),[])
   useEffect(()=>{ try{localStorage.setItem(STORAGE,JSON.stringify(cart))}catch{} },[cart])
   useEffect(()=>{
+    initMetaPixel()
+    if (!pageViewTracked.current) {
+      pageViewTracked.current=true
+      trackMetaEvent('PageView')
+    }
+  },[])
+  useEffect(()=>{
+    const handleNavigation=()=>trackMetaEvent('PageView')
+    window.addEventListener('hashchange',handleNavigation)
+    return ()=>window.removeEventListener('hashchange',handleNavigation)
+  },[])
+  useEffect(()=>{
     const el=document.querySelector('.purchase-button')
     if (!el) return
     const observer=new IntersectionObserver(([entry])=>setSticky(!entry.isIntersecting && entry.boundingClientRect.top<0),{threshold:0})
     observer.observe(el);return ()=>observer.disconnect()
   },[])
-  const choosePack=id=>{setPackId(id);setActive(id==='winter'?1:color.image)}
-  const chooseColor=id=>{setColorId(id);setActive(colors.find(c=>c.id===id).image)}
+  const choosePack=id=>{
+    setPackId(id);setActive(id==='winter'?1:color.image)
+    const nextPack=packs.find(p=>p.id===id)
+    trackMetaEvent('ViewContent',{
+      content_ids:[id==='winter'?productIds.winter:productIds[id==='single'?(colorId==='black'?'singleBlack':'singleOrange'):'singleOrange']],
+      content_name:nextPack.name,
+      content_type:'product',
+      value:nextPack.price,
+      currency:'INR',
+    })
+  }
+  const chooseColor=id=>{
+    setColorId(id);setActive(colors.find(c=>c.id===id).image)
+    const nextPack=packs.find(p=>p.id===packId)
+    trackMetaEvent('ViewContent',{
+      content_ids:[id==='black'?productIds.singleBlack:productIds.singleOrange],
+      content_name:nextPack.name,
+      content_type:'product',
+      value:nextPack.price,
+      currency:'INR',
+    })
+  }
   const addToCart=()=>{
     const itemColor=packId==='winter'?'orange':colorId,id=packId+':'+itemColor
     clearCheckoutRequest()
-    setCart(prev=>prev.some(i=>i.id===id)?prev.map(i=>i.id===id?{...i,qty:Math.min(99,i.qty+1)}:i):[...prev,{id,pack:packId,color:itemColor,qty:1}])
+    setCart(prev=>{
+      const next=prev.some(i=>i.id===id)?prev.map(i=>i.id===id?{...i,qty:Math.min(99,i.qty+1)}:i):[...prev,{id,pack:packId,color:itemColor,qty:1}]
+      const added=next.find(i=>i.id===id)
+      const productId=packId==='winter'?productIds.winter:(itemColor==='black'?productIds.singleBlack:productIds.singleOrange)
+      trackMetaEvent('AddToCart',{
+        content_ids:[productId],
+        contents:[{id:productId,quantity:1,item_price:pack.price}],
+        content_type:'product',
+        value:pack.price,
+        currency:'INR',
+      })
+      return next
+    })
     setOverlay('cart')
   }
   const changeQty=(id,n)=>{clearCheckoutRequest();setCart(prev=>prev.map(i=>i.id===id?{...i,qty:Math.min(99,i.qty+n)}:i).filter(i=>i.qty>0))}
@@ -81,6 +132,18 @@ function App(){
       if(requestId) try{sessionStorage.setItem(CHECKOUT_STORAGE,JSON.stringify({signature,id:requestId}))}catch{}
     }
     setCheckoutRequestId(requestId)
+    const items=cart.map(item=>{
+      const productPack=packs.find(p=>p.id===item.pack)
+      const productId=item.pack==='winter'?productIds.winter:(item.color==='black'?productIds.singleBlack:productIds.singleOrange)
+      return {id:productId,quantity:item.qty,item_price:productPack.price}
+    })
+    trackMetaEvent('InitiateCheckout',{
+      content_ids:items.map(item=>item.id),
+      contents:items,
+      num_items:cart.reduce((sum,item)=>sum+item.qty,0),
+      value:cart.reduce((sum,item)=>sum+(packs.find(p=>p.id===item.pack)?.price||0)*item.qty,0),
+      currency:'INR',
+    })
     setOverlay('checkout')
   }
   function clearCheckoutRequest(){
@@ -88,6 +151,14 @@ function App(){
     try{sessionStorage.removeItem(CHECKOUT_STORAGE)}catch{}
   }
   const completeOrder=(order,orderedCart)=>{
+    if (order?.order_id) {
+      trackMetaEvent('Purchase',{
+        content_ids:orderedCart.map(item=>item.pack==='winter'?productIds.winter:(item.color==='black'?productIds.singleBlack:productIds.singleOrange)),
+        content_type:'product',
+        value:Number(order.total_amount_paise)/100,
+        currency:'INR',
+      },`purchase_${order.order_id}`)
+    }
     setConfirmation({order,cart:orderedCart})
     setCart([])
     clearCheckoutRequest()
@@ -96,6 +167,13 @@ function App(){
   }
   function showTracking(){setTracking('');setTrackingResult(false);setOverlay('track');setMenu(false)}
   return <>
+    {showConsent && <div className="consent-banner" role="dialog" aria-label="Marketing consent">
+      <p>We use optional analytics to improve our store. You can accept or continue without marketing tracking.</p>
+      <div>
+        <button className="consent-button consent-secondary" onClick={()=>{setMarketingConsent(false);setConsentChoice(false);setShowConsent(false)}}>Decline</button>
+        <button className="consent-button" onClick={()=>{setMarketingConsent(true);setConsentChoice(true);setShowConsent(false);initMetaPixel();trackMetaEvent('PageView')}}>Accept</button>
+      </div>
+    </div>}
     <div className="announcement-stack">
       <div id="home" className="promo-top"><Wind size={14}/><strong>WINTER RIDING COLLECTION</strong><span className="promo-country">INDIA STORE</span></div>
       <div className="promo-marquee" aria-label="Store highlights"><div className="promo-track"><div className="promo-track-group"><span>WINTER RIDING GEAR</span><i/><span>2-MASK WINTER KIT</span><i/><span>FREE SHIPPING OFFER</span><i/><span>RIDE CLEAR</span><i/></div><div className="promo-track-group" aria-hidden="true"><span>WINTER RIDING GEAR</span><i/><span>2-MASK WINTER KIT</span><i/><span>FREE SHIPPING OFFER</span><i/><span>RIDE CLEAR</span><i/></div></div></div>

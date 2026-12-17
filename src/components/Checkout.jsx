@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { ArrowRight, LockKeyhole, Truck } from 'lucide-react'
 import { colors, images, money, packs, productIds } from '../store'
 import { supabase } from '../lib/supabase'
+import { getAttribution, trackMetaEvent } from '../lib/metaPixel'
 
 const CHECKOUT_STORAGE = 'clearstride:checkout-request:v1'
 const PAYMENT_DETAILS_STORAGE = 'clearstride:payment-details:v1'
@@ -137,6 +138,7 @@ export default function Checkout({ cart, idempotencyKey, onSuccess }) {
   const [submitting, setSubmitting] = useState(false)
   const [retryWithNewOrder, setRetryWithNewOrder] = useState(false)
   const submittingRef = useRef(false)
+  const paymentInfoTrackedRef = useRef(false)
   const subtotal = cart.reduce((sum, item) => {
     const { pack } = getProduct(item)
     return sum + pack.price * item.qty
@@ -228,6 +230,7 @@ export default function Checkout({ cart, idempotencyKey, onSuccess }) {
         checkout_request_id: checkoutRequestId,
         checkout_authorization_token: checkoutAuthorizationToken,
         customer: { ...customer, customer_phone: phone },
+        attribution: getAttribution(),
         items: cart.map(item => ({
           product_id: getProduct(item).productId,
           quantity: item.qty,
@@ -303,6 +306,14 @@ export default function Checkout({ cart, idempotencyKey, onSuccess }) {
       setError('Secure checkout is unavailable in this browser. Use a current browser over HTTPS.')
       return
     }
+    if (!paymentInfoTrackedRef.current) {
+      paymentInfoTrackedRef.current=true
+      trackMetaEvent('AddPaymentInfo',{
+        content_type:'product',
+        value:subtotal,
+        currency:'INR',
+      })
+    }
 
     submittingRef.current = true
     setSubmitting(true)
@@ -316,6 +327,7 @@ export default function Checkout({ cart, idempotencyKey, onSuccess }) {
           body: {
             checkout_request_id: idempotencyKey,
             customer: { ...details, customer_phone: phone },
+            attribution: getAttribution(),
             items: cart.map(item => ({
               product_id: getProduct(item).productId,
               quantity: item.qty,
