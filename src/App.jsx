@@ -8,7 +8,7 @@ import Overlay from './components/Overlay'
 import CircularCarousel from './components/CircularCarousel'
 import Checkout from './components/Checkout'
 import OrderConfirmation from './components/OrderConfirmation'
-import { getMarketingConsent, initMetaPixel, setMarketingConsent, trackMetaEvent } from './lib/metaPixel'
+import { getMarketingConsent, setMarketingConsent, trackMetaEvent } from './lib/metaPixel'
 const nav = [{ label:'Home', href:'#home' },{ label:'Shop', href:'#shop' },{ label:'FAQ', href:'#faq' },{ label:'Contact', href:'#contact' }]
 const STORAGE = 'clearstride:cart:v1'
 const CHECKOUT_STORAGE = 'clearstride:checkout-request:v1'
@@ -61,7 +61,6 @@ function App(){
   const closeOverlay=useCallback(()=>setOverlay(null),[])
   useEffect(()=>{ try{localStorage.setItem(STORAGE,JSON.stringify(cart))}catch{} },[cart])
   useEffect(()=>{
-    initMetaPixel()
     if (!pageViewTracked.current) {
       pageViewTracked.current=true
       trackMetaEvent('PageView')
@@ -171,7 +170,7 @@ function App(){
       <p>We use optional analytics to improve our store. You can accept or continue without marketing tracking.</p>
       <div>
         <button className="consent-button consent-secondary" onClick={()=>{setMarketingConsent(false);setConsentChoice(false);setShowConsent(false)}}>Decline</button>
-        <button className="consent-button" onClick={()=>{setMarketingConsent(true);setConsentChoice(true);setShowConsent(false);initMetaPixel();trackMetaEvent('PageView')}}>Accept</button>
+        <button className="consent-button" onClick={()=>{setMarketingConsent(true);setConsentChoice(true);setShowConsent(false);trackMetaEvent('PageView')}}>Accept</button>
       </div>
     </div>}
     <div className="announcement-stack">

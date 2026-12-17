@@ -1,8 +1,68 @@
 const CONSENT_STORAGE = 'nofogroad:marketing-consent:v1'
+const STATE_KEY = '__nofogroadMetaPixelState'
+const PIXEL_SCRIPT_SELECTOR = 'script[src*="connect.facebook.net"][src*="fbevents.js"]'
 const pixelId = String(import.meta.env.VITE_META_PIXEL_ID || '').trim()
 const trackingMode = String(import.meta.env.VITE_META_TRACKING_MODE || 'off').trim().toLowerCase()
-let initialized = false
-let scriptLoaded = false
+
+function getState() {
+  if (typeof window === 'undefined') return null
+  if (!window[STATE_KEY]) {
+    window[STATE_KEY] = {
+      pixelId: null,
+      initialized: false,
+      scriptRequested: false,
+    }
+  }
+  return window[STATE_KEY]
+}
+
+function getInitializedPixelIds(fbq) {
+  const ids = new Set()
+  try {
+    const state = fbq.getState?.()
+    for (const pixel of state?.pixels || []) {
+      if (typeof pixel.id === 'string') ids.add(pixel.id)
+    }
+  } catch {}
+
+  const queue = fbq.queue || fbq.q || []
+  for (const command of queue) {
+    const args = Array.from(command || [])
+    if (args[0] === 'init' && typeof args[1] === 'string') ids.add(args[1])
+  }
+  return ids
+}
+
+function getFbq() {
+  if (typeof window.fbq === 'function') return window.fbq
+  const fbq = function (...args) {
+    if (fbq.callMethod) fbq.callMethod.apply(fbq, args)
+    else fbq.queue.push(args)
+  }
+  fbq.queue = []
+  fbq.loaded = true
+  fbq.version = '2.0'
+  window.fbq = fbq
+  if (!window._fbq) window._fbq = fbq
+  return fbq
+}
+
+function loadPixelScript(state) {
+  if (state.scriptRequested || document.querySelector(PIXEL_SCRIPT_SELECTOR)) {
+    state.scriptRequested = true
+    return
+  }
+  state.scriptRequested = true
+
+  const script = document.createElement('script')
+  script.async = true
+  script.src = 'https://connect.facebook.net/en_US/fbevents.js'
+  script.onerror = () => {
+    state.scriptRequested = false
+    script.remove()
+  }
+  document.head.appendChild(script)
+}
 
 export function getMarketingConsent() {
   try {
@@ -16,18 +76,19 @@ export function setMarketingConsent(granted) {
   try {
     localStorage.setItem(CONSENT_STORAGE, granted ? 'granted' : 'denied')
   } catch {}
-  if (typeof window !== 'undefined') {
-    window.fbq?.('consent', granted ? 'grant' : 'revoke')
+  if (typeof window !== 'undefined' && typeof window.fbq === 'function') {
+    try {
+      window.fbq('consent', granted ? 'grant' : 'revoke')
+    } catch {}
   }
-  if (!granted) disableMetaPixel()
   return granted
 }
 
 function isAllowedEnvironment() {
   if (typeof window === 'undefined') return false
   if (window.location.pathname.replace(/\/+$/, '') === '/admin') return false
-  if (!/^\d+$/.test(pixelId)) return false
-  if (!['test', 'live'].includes(trackingMode)) return false
+  if (!/^\d+$/.test(pixelId) || !['test', 'live'].includes(trackingMode)) return false
+
   const host = window.location.hostname.toLowerCase()
   if (trackingMode === 'live') {
     return host === 'www.nofogroad.in' || host === 'nofogroad.in'
@@ -35,40 +96,40 @@ function isAllowedEnvironment() {
   return true
 }
 
-function loadScript() {
-  if (scriptLoaded) return
-  scriptLoaded = true
-  if (document.querySelector('script[src="https://connect.facebook.net/en_US/fbevents.js"]')) return
-  const script = document.createElement('script')
-  script.async = true
-  script.src = 'https://connect.facebook.net/en_US/fbevents.js'
-  script.onerror = () => { scriptLoaded = false }
-  document.head.appendChild(script)
-}
-
 export function initMetaPixel() {
-  if (initialized || !isAllowedEnvironment() || !getMarketingConsent()) return false
-  initialized = true
-  try {
-    window.fbq = window.fbq || function (...args) {
-      (window.fbq.q = window.fbq.q || []).push(args)
-    }
-    window.fbq.loaded = true
-    window.fbq.version = '2.0'
-    window.fbq.queue = window.fbq.queue || []
-    loadScript()
-    window.fbq('init', pixelId)
-  } catch {
-    initialized = false
+  if (!isAllowedEnvironment() || !getMarketingConsent()) return false
+
+  const state = getState()
+  if (!state) return false
+  if (state.initialized) {
+    if (state.pixelId !== pixelId) return false
+    loadPixelScript(state)
+    return true
   }
-  return initialized
+  if (state.pixelId && state.pixelId !== pixelId) return false
+
+  try {
+    const fbq = getFbq()
+    const existingIds = getInitializedPixelIds(fbq)
+    if ([...existingIds].some(id => id !== pixelId)) {
+      console.warn('Meta Pixel initialization skipped because another Pixel ID is already active.')
+      return false
+    }
+
+    state.pixelId = pixelId
+    state.initialized = true
+    if (!existingIds.has(pixelId)) fbq('init', pixelId)
+    fbq('consent', 'grant')
+    loadPixelScript(state)
+    return true
+  } catch {
+    state.initialized = false
+    return false
+  }
 }
 
 export function disableMetaPixel() {
-  initialized = false
-  if (typeof window !== 'undefined' && Array.isArray(window.fbq?.q)) {
-    window.fbq.q.length = 0
-  }
+  setMarketingConsent(false)
 }
 
 export function trackMetaEvent(eventName, params = {}, eventId) {
