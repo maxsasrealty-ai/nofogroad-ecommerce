@@ -109,6 +109,16 @@ Images were generated as temporary placeholders using the built-in image generat
 
 Apply supabase/migrations/20261227000000_product_pages.sql after the existing migrations in a staging project first. Use the existing Supabase and Razorpay configuration. The original storefront at / remains separately configured in src/store.js.
 
-In /admin open Products → New product. Supply an HTTPS image, URL slug, whole-rupee price and product details. Choose Studio or Editorial, preview and save the draft. Publish to enable checkout at /p/<slug>. Unpublish before editing. Duplication creates an independent SKU with unlimited stock. Each page currently sells one unit of one SKU via Buy now. The existing payment and order functions receive the product UUID. Unpublishing deactivates that SKU for new orders. Existing orders are retained.
+In /admin open Products → New product. Supply an HTTPS image, URL slug, whole-rupee price and product details. Choose Studio or Editorial, preview and save the draft. Publish to enable checkout at /p/<slug>. Unpublish before editing. Duplication creates an independent SKU with unlimited stock. Buy now checks out one unit of the selected SKU. The existing payment and order functions receive the product UUID. Unpublishing deactivates that SKU for new orders. Existing orders are retained.
 
 Run node --test and npm run build. Run tests/pages.sql only on a disposable migrated database with an authenticated admin fixture and a test runner able to switch roles. Before release, verify Razorpay test capture, order details in admin and Meta consent/deduplication on staging.
+
+### Builder and reporting
+
+Apply 20261227010000_builder.sql and 20261227020000_media.sql in order after the product pages migration. The second requires Supabase Storage. Deploy the matching frontend after the migrations. Hard-refresh older admin tabs before editing.
+
+- Products supports a primary SKU plus 50 options. Removing an option keeps its inactive product record for historical orders. Duplicating generates new SKU IDs. Prices are in whole rupees.
+- Upload JPEG, PNG, WebP, MP4 or WebM up to 50 MiB per file subject to project limits. The bucket is public even for draft assets. Removing a section does not delete its file. Review unused uploads in Storage. Reorder up to 40 text and media sections below the fixed purchase area by dragging or using arrows.
+- Register a trusted React component in src/components/templates.jsx with a lowercase key, label and Component. Render picker and call onBuy only when available and in stock. Deploy the component before selecting it in admin.
+- Choose a challenger to split layouts randomly per browser session and page revision. Products shows consenting page loads and first Buy now clicks per load. Counters are public client events and may include bots. These are directional engagement metrics, not verified payment conversions.
+- Orders filters by SKU before pagination. The estimate uses all-time paid and delivered live line sales minus user-supplied unit costs and total ad spend. It excludes test orders. It does not sync advertising costs or store the inputs.

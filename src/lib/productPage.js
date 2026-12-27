@@ -14,3 +14,22 @@ export function pageItem(product, qty) {
     },
   }
 }
+
+export function chooseLayout(page, slug) {
+  if (!page.challenger) return page.template
+  const key = 'layout:' + slug + ':' + page.revision
+  let choice = Math.random() < 0.5 ? page.template : page.challenger
+  try {
+    const saved = sessionStorage.getItem(key)
+    if ([page.template,page.challenger].includes(saved)) choice = saved
+    else sessionStorage.setItem(key,choice)
+  } catch {}
+  return choice
+}
+
+export function moveBlock(blocks, from, to) {
+  const result = [...blocks]
+  if (![from,to].every(n => Number.isInteger(n) && n >= 0 && n < blocks.length)) return blocks
+  result.splice(to,0,...result.splice(from,1))
+  return result
+}

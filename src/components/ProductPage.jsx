@@ -1,33 +1,26 @@
 import { useCallback, useEffect, useState } from 'react'
-import { brand, money } from '../store'
+import { brand } from '../store'
 import { supabase } from '../lib/supabase'
-import { pageItem } from '../lib/productPage'
-import { setMarketingConsent, trackMetaEvent } from '../lib/metaPixel'
+import { pageItem, chooseLayout } from '../lib/productPage'
+import { getMarketingConsent, setMarketingConsent, trackMetaEvent } from '../lib/metaPixel'
 import Overlay from './Overlay'
 import Checkout from './Checkout'
 import OrderConfirmation from './OrderConfirmation'
 import './productPages.css'
 
-export function ProductLayout({ product, template, onBuy }) {
-  const soldOut = product.stock_quantity === 0
-  return <section className={'product-layout ' + template}>
-    <img alt={product.name} src={product.image_url}/>
-    <div>
-      <small>{brand.name} / {product.variant}</small>
-      <h1>{product.name}</h1>
-      <strong>{money(product.price_paise / 100)}</strong>
-      <p>{product.description}</p>
-      <p>{product.color}</p>
-      <button className="primary-button" disabled={!onBuy || soldOut} onClick={onBuy}>
-        {soldOut ? 'Sold out' : 'Buy now'}
-      </button>
-      <a href={'mailto:' + brand.email}>Contact support</a>
-    </div>
-  </section>
+import { ProductLayout } from './templates'
+
+function record(page, click=false) {
+  if (!page.challenger || !getMarketingConsent() || (click && page.clicked)) return
+  if (click) page.clicked = true
+  void supabase.rpc('layout_event', {
+    p_slug:page.slug, p_revision:page.revision, p_layout:page.layout, p_click:click,
+  }).then(() => {})
 }
 
 export default function ProductPage({ slug }) {
   const [page, setPage] = useState(null)
+  const [selected, select] = useState(null)
   const [message, setMessage] = useState('Loading product…')
   const [request, setRequest] = useState(null)
   const [confirmation, setConfirmation] = useState(null)
@@ -43,7 +36,7 @@ export default function ProductPage({ slug }) {
       document.title = brand.name
       if (!slug || !supabase) { setMessage('Product unavailable.'); return }
       const { data, error } = await supabase.from('product_pages')
-        .select('template,products!inner(id,name,description,variant,color,price_paise,image_url,stock_quantity)')
+        .select('slug,revision,template,challenger,sections,page_options(position,products(id,name,description,variant,color,price_paise,image_url,stock_quantity)),products!inner(id,name,description,variant,color,price_paise,image_url,stock_quantity)')
         .eq('slug', slug).maybeSingle()
       if (!active) return
       if (error || !data) {
@@ -53,7 +46,10 @@ export default function ProductPage({ slug }) {
       const product = data.products
       document.title = product.name + ' | ' + brand.name
       document.querySelector('meta[name="description"]').content = product.description.slice(0,160)
+      data.layout = chooseLayout(data,slug)
+      data.options = [product,...(data.page_options || []).sort((a,b)=>a.position-b.position).map(x=>x.products).filter(Boolean)]
       setPage(data)
+      record(data)
       trackMetaEvent('PageView')
       trackMetaEvent('ViewContent', { content_ids:[product.id], content_type:'product',
         value:product.price_paise / 100, currency:'INR' })
@@ -63,10 +59,15 @@ export default function ProductPage({ slug }) {
   }, [slug])
 
   if (!page) return <main className="container section-space" role="status">{message} <a href="/">Home</a></main>
-  const product = page.products
+  const product = selected || page.products
   const cart = [pageItem(product, 1)]
   const event = { content_ids:[product.id], content_type:'product', currency:'INR' }
+  function chooseVariant(next) {
+    select(next)
+    trackMetaEvent('ViewContent', { ...event, content_ids:[next.id], value:next.price_paise/100 })
+  }
   function buy() {
+    record(page,true)
     setRequest(crypto.randomUUID())
     trackMetaEvent('InitiateCheckout', { ...event, num_items:1, value:product.price_paise / 100 })
   }
@@ -83,13 +84,13 @@ export default function ProductPage({ slug }) {
     trackMetaEvent('Purchase', { ...event, value:Number(order.total_amount_paise)/100 }, 'purchase_' + order.order_id)
   }
   return <main>
-    <ProductLayout product={product} template={page.template} onBuy={buy}/>
+    <ProductLayout product={product} template={page.layout} options={page.options} onSelect={chooseVariant} sections={page.sections} onBuy={buy}/>
     {ask && <div className="consent-banner" role="dialog" aria-label="Marketing consent">
       <p>Allow optional marketing analytics?</p>
       <div>
         <button className="consent-button consent-secondary" onClick={() => { setMarketingConsent(false); setAsk(false) }}>Decline</button>
         <button className="consent-button" onClick={() => {
-          setMarketingConsent(true); setAsk(false); trackMetaEvent('PageView')
+          setMarketingConsent(true); record(page); setAsk(false); trackMetaEvent('PageView')
           trackMetaEvent('ViewContent', { ...event, value:product.price_paise / 100 })
         }}>Accept</button>
       </div>

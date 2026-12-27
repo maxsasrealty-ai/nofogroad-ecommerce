@@ -1,3 +1,4 @@
+import SkuReport from './SkuReport'
 import ProductManager from './ProductManager'
 import { useEffect, useState } from 'react'
 import {
@@ -230,6 +231,7 @@ function OrderDetails({ orderId, onClose, onChanged }) {
 }
 
 export default function AdminDashboard() {
+  const [sku,setSku] = useState('')
   const [user, setUser] = useState(null)
   const [authLoading, setAuthLoading] = useState(true)
   const [access, setAccess] = useState('checking')
@@ -319,7 +321,8 @@ export default function AdminDashboard() {
     let active = true
     setListLoading(true)
     setListError('')
-    supabase.rpc('admin_list_orders', {
+    supabase.rpc(sku ? 'admin_orders_by_sku' : 'admin_list_orders', {
+      ...(sku ? {p_sku:sku} : {}),
       p_search: search,
       p_payment_status: paymentStatus || null,
       p_order_status: orderStatus || null,
@@ -341,7 +344,7 @@ export default function AdminDashboard() {
       }
     })
     return () => { active = false }
-  }, [access, section, search, paymentStatus, orderStatus, environment, page, refreshVersion])
+  }, [sku, access, section, search, paymentStatus, orderStatus, environment, page, refreshVersion])
 
   async function login(email, password) {
     if (!supabase) return
@@ -444,6 +447,7 @@ export default function AdminDashboard() {
             <div><p className="admin-eyebrow">STORE ADMINISTRATION</p><h1>Orders</h1><p>Search orders and update fulfilment details.</p></div>
             <button className="admin-secondary-button" onClick={() => setRefreshVersion(value => value + 1)}>Refresh</button>
           </div>
+          <SkuReport key={refreshVersion} sku={sku} onChange={value=>{setSku(value);resetPage()}}/>
           <div className="admin-order-tools">
             <label className="admin-search"><Search size={18}/><input aria-label="Search order number, customer or phone" placeholder="Search order, customer or phone" value={searchInput} onChange={event => { setSearchInput(event.target.value); resetPage() }}/></label>
             <label className="admin-filter"><span>Payment</span><select value={paymentStatus} onChange={event => { setPaymentStatus(event.target.value); resetPage() }}><option value="">All statuses</option>{PAYMENT_STATUSES.map(value => <option key={value} value={value}>{label(value)}</option>)}</select></label>

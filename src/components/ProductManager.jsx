@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
-import { ProductLayout } from './ProductPage'
+import { ProductLayout } from './templates'
+import Builder from './Builder'
 import { money } from '../store'
 
-const blank = { name:'', slug:'', image_url:'', description:'', template:'studio',
+const blank = { options:[], sections:[], challenger:'', name:'', slug:'', image_url:'', description:'', template:'studio',
   variant:'Standard', color:'Standard', price_paise:0 }
 
 export default function ProductManager() {
@@ -43,7 +44,7 @@ export default function ProductManager() {
     </div>
     {error && <p role="alert" className="admin-alert">{error}</p>}
     {draft ? <>
-      <form onSubmit={e => { e.preventDefault(); void save(draft.revision ? 'edit' : 'create', draft) }}>
+      <form onSubmit={e => { e.preventDefault(); if (!busy) void save(draft.revision ? 'edit' : 'create', draft) }}>
         {field('name','Product name',160)}
         {field('slug','URL slug under /p/',80)}
         {field('image_url','Image URL (HTTPS)',500,'url')}
@@ -51,22 +52,21 @@ export default function ProductManager() {
           value={draft.price_paise / 100 || ''} onChange={e => setDraft({...draft,price_paise:Number(e.target.value)*100})}/></label>
         {field('variant','Variant',120)}
         {field('color','Colour',120)}
-        <label>Layout<select value={draft.template} onChange={e => setDraft({...draft,template:e.target.value})}>
-          <option value="studio">Studio</option><option value="editorial">Editorial</option>
-        </select></label>
+        <Builder {...{draft,setDraft,busy,setBusy,setError}}/>
         <label>Description<textarea maxLength="3000" value={draft.description}
           onChange={e => setDraft({...draft,description:e.target.value})}/></label>
         <button disabled={busy} className="admin-primary-button">Save draft</button>
         <button disabled={busy} type="button" onClick={() => { setDraft(null); setError('') }}>Cancel</button>
       </form>
       <h2>Preview</h2>
-      {draft.image_url.startsWith('https://') && <ProductLayout product={draft} template={draft.template}/>}
+      {draft.image_url.startsWith('https://') && <ProductLayout product={draft} template={draft.template} options={[draft,...draft.options]} sections={draft.sections}/>}
     </> : pages.map(page => <article key={page.slug}>
       <div><strong>{page.name} · {money(page.price_paise/100)}</strong>
-        <p>{page.is_active ? 'Live' : 'Draft'} · /p/{page.slug}</p></div>
+        <p>{page.is_active ? 'Live' : 'Draft'} · /p/{page.slug}</p>
+        {page.results?.map(r=><p key={r.revision+r.layout}>v{r.revision} · {r.layout} · {r.views} views · {r.clicks} buy clicks · {r.views ? (100*r.clicks/r.views).toFixed(1)+'%' : '—'}</p>)}</div>
       {page.is_active ? <a href={'/p/'+page.slug} target="_blank" rel="noreferrer">View page</a>
         : <button disabled={busy} onClick={() => setDraft(page)}>Edit & preview</button>}
-      <button disabled={busy} onClick={() => setDraft({...page,slug:'',revision:null,stock_quantity:null})}>Duplicate as new SKU</button>
+      <button disabled={busy} onClick={() => setDraft({...page,options:page.options.map(({variant,color,price_paise})=>({variant,color,price_paise})),slug:'',revision:null,stock_quantity:null})}>Duplicate as new SKU</button>
       <button disabled={busy} className="admin-primary-button"
         onClick={() => save(page.is_active ? 'unpublish' : 'publish',page)}>{page.is_active ? 'Unpublish' : 'Publish'}</button>
     </article>)}

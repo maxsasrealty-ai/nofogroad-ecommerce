@@ -17,3 +17,20 @@ test('checkout uses the configured SKU and converts paise once', () => {
   assert.equal(item.product.selectedColor, 'Blue')
   assert.equal(item.id, item.product.productId)
 })
+
+import { moveBlock, chooseLayout } from '../src/lib/productPage.js'
+test('reorder preserves content and ignores invalid targets',()=>{
+  const items=['image','text','video']
+  assert.deepEqual(moveBlock(items,2,0),['video','image','text'])
+  assert.equal(moveBlock(items,0,-1),items)
+  assert.equal(items[0],'image')
+})
+test('layout remains stable for a session and resets when disabled',()=>{
+  const cache = new Map()
+  globalThis.sessionStorage={getItem:k=>cache.get(k),setItem:(k,v)=>cache.set(k,v)}
+  const page={template:'studio',challenger:'editorial',revision:3}
+  const layout=chooseLayout(page,'shirt')
+  assert.equal(chooseLayout(page,'shirt'),layout)
+  assert.equal(chooseLayout({...page,challenger:null},'shirt'),'studio')
+  delete globalThis.sessionStorage
+})
