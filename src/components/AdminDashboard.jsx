@@ -1,3 +1,4 @@
+import Inventory from './Inventory'
 import SkuReport from './SkuReport'
 import ProductManager from './ProductManager'
 import { useEffect, useState } from 'react'
@@ -415,6 +416,7 @@ export default function AdminDashboard() {
     <header className="admin-header">
       <a className="admin-brand" href="/" aria-label="NoFogRoad storefront">NOFOG<span>ROAD</span></a>
       <nav className="admin-nav" aria-label="Admin navigation">
+        <button className={section === 'inventory' ? 'active' : ''} onClick={() => setSection('inventory')}>Inventory</button>
         <button className={section === 'products' ? 'active' : ''} onClick={() => setSection('products')}>Products</button>
         <button className={section === 'dashboard' ? 'active' : ''} onClick={() => setSection('dashboard')}><Package size={17}/> Dashboard</button>
         <button className={section === 'orders' ? 'active' : ''} onClick={() => setSection('orders')}><Truck size={17}/> Orders</button>
@@ -426,7 +428,7 @@ export default function AdminDashboard() {
     </header>
 
     <main className="admin-main">
-      {section === 'products' ? <ProductManager/> : section === 'dashboard'
+      {section === 'inventory' ? <Inventory key={refreshVersion} openOrder={setSelectedOrderId}/> : section === 'products' ? <ProductManager/> : section === 'dashboard'
         ? <section>
           <div className="admin-page-heading">
             <div><p className="admin-eyebrow">STORE ADMINISTRATION</p><h1>Dashboard</h1><p>Order activity at a glance.</p></div>

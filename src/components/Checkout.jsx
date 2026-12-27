@@ -263,6 +263,9 @@ export default function Checkout({ cart, idempotencyKey, onSuccess }) {
       throw new Error('The server did not return a valid payment order. Your cart is unchanged.')
     }
 
+    if (data.total_amount_paise !== Math.round(subtotal * 100)) {
+      throw new Error('The current total differs from your checkout. Refresh and review pricing before paying.')
+    }
     await loadRazorpayScript()
     const options = {
       key: data.razorpay_key_id,
