@@ -1,11 +1,14 @@
+import { productSlug } from '../lib/productPage'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, LockKeyhole, Truck } from 'lucide-react'
 import { colors, images, money, packs, productIds } from '../store'
 import { supabase } from '../lib/supabase'
 import { getAttribution, trackMetaEvent } from '../lib/metaPixel'
 
-const CHECKOUT_STORAGE = 'clearstride:checkout-request:v1'
-const PAYMENT_DETAILS_STORAGE = 'clearstride:payment-details:v1'
+const pageSlug = productSlug(window.location.pathname)
+const suffix = pageSlug ? ':' + pageSlug : ''
+const CHECKOUT_STORAGE = 'clearstride:checkout-request:v1' + suffix
+const PAYMENT_DETAILS_STORAGE = 'clearstride:payment-details:v1' + suffix
 let razorpayScriptPromise
 
 const initialDetails = {
@@ -107,6 +110,7 @@ function getStoredPendingPayment(signature) {
 }
 
 function getProduct(item) {
+  if (item.product) return item.product
   const pack = packs.find(value => value.id === item.pack)
   const color = colors.find(value => value.id === item.color)
   const productId = item.pack === 'winter'

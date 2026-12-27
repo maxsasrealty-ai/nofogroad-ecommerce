@@ -1,5 +1,6 @@
 {
   "rewrites": [
+    { "source": "/p/:slug", "destination": "/" },
     { "source": "/admin", "destination": "/" },
     { "source": "/admin/:path*", "destination": "/" }
   ]
