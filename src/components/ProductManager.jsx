@@ -1,0 +1,74 @@
+import { useEffect, useState } from 'react'
+import { supabase } from '../lib/supabase'
+import { ProductLayout } from './ProductPage'
+import { money } from '../store'
+
+const blank = { name:'', slug:'', image_url:'', description:'', template:'studio',
+  variant:'Standard', color:'Standard', price_paise:0 }
+
+export default function ProductManager() {
+  const [pages, setPages] = useState([])
+  const [draft, setDraft] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  async function refresh() {
+    const result = await supabase.rpc('admin_product_pages')
+    if (result.error) setError('Cannot load products. Check admin access and the product pages migration.')
+    else setPages(result.data)
+  }
+  useEffect(() => { void refresh() }, [])
+  async function save(action, page) {
+    setBusy(true)
+    setError('')
+    try {
+      const result = await supabase.rpc('admin_save_page', { p_action:action, p_page:page })
+      if (result.error) {
+        setError(result.error.code === '23505' ? 'This URL is taken.' :
+          result.error.message === 'stale_page' ? 'Page changed. Reload before editing.' : 'Save failed. Check fields and permissions.')
+        return
+      }
+      setDraft(null)
+      await refresh()
+    } finally { setBusy(false) }
+  }
+  function field(key, label, maxLength, type='text') {
+    return <label>{label}<input required maxLength={maxLength} type={type}
+      disabled={key === 'slug' && Boolean(draft.revision)}
+      pattern={key === 'slug' ? '[a-z0-9]+(-[a-z0-9]+)*' : key === 'image_url' ? 'https://.+' : undefined}
+      value={draft[key]} onChange={e => setDraft({...draft,[key]:e.target.value})}/></label>
+  }
+  return <section className="catalog">
+    <div className="admin-page-heading"><h1>Products</h1>
+      {!draft && <button className="admin-primary-button" onClick={() => setDraft(blank)}>New product</button>}
+    </div>
+    {error && <p role="alert" className="admin-alert">{error}</p>}
+    {draft ? <>
+      <form onSubmit={e => { e.preventDefault(); void save(draft.revision ? 'edit' : 'create', draft) }}>
+        {field('name','Product name',160)}
+        {field('slug','URL slug under /p/',80)}
+        {field('image_url','Image URL (HTTPS)',500,'url')}
+        <label>Price in ₹<input required type="number" min="1" max="10000000" step="1"
+          value={draft.price_paise / 100 || ''} onChange={e => setDraft({...draft,price_paise:Number(e.target.value)*100})}/></label>
+        {field('variant','Variant',120)}
+        {field('color','Colour',120)}
+        <label>Layout<select value={draft.template} onChange={e => setDraft({...draft,template:e.target.value})}>
+          <option value="studio">Studio</option><option value="editorial">Editorial</option>
+        </select></label>
+        <label>Description<textarea maxLength="3000" value={draft.description}
+          onChange={e => setDraft({...draft,description:e.target.value})}/></label>
+        <button disabled={busy} className="admin-primary-button">Save draft</button>
+        <button disabled={busy} type="button" onClick={() => { setDraft(null); setError('') }}>Cancel</button>
+      </form>
+      <h2>Preview</h2>
+      {draft.image_url.startsWith('https://') && <ProductLayout product={draft} template={draft.template}/>}
+    </> : pages.map(page => <article key={page.slug}>
+      <div><strong>{page.name} · {money(page.price_paise/100)}</strong>
+        <p>{page.is_active ? 'Live' : 'Draft'} · /p/{page.slug}</p></div>
+      {page.is_active ? <a href={'/p/'+page.slug} target="_blank" rel="noreferrer">View page</a>
+        : <button disabled={busy} onClick={() => setDraft(page)}>Edit & preview</button>}
+      <button disabled={busy} onClick={() => setDraft({...page,slug:'',revision:null,stock_quantity:null})}>Duplicate as new SKU</button>
+      <button disabled={busy} className="admin-primary-button"
+        onClick={() => save(page.is_active ? 'unpublish' : 'publish',page)}>{page.is_active ? 'Unpublish' : 'Publish'}</button>
+    </article>)}
+  </section>
+}

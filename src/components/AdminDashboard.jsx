@@ -1,3 +1,4 @@
+import ProductManager from './ProductManager'
 import { useEffect, useState } from 'react'
 import {
   Check, ChevronLeft, ChevronRight, CircleAlert, CircleCheck,
@@ -411,6 +412,7 @@ export default function AdminDashboard() {
     <header className="admin-header">
       <a className="admin-brand" href="/" aria-label="NoFogRoad storefront">NOFOG<span>ROAD</span></a>
       <nav className="admin-nav" aria-label="Admin navigation">
+        <button className={section === 'products' ? 'active' : ''} onClick={() => setSection('products')}>Products</button>
         <button className={section === 'dashboard' ? 'active' : ''} onClick={() => setSection('dashboard')}><Package size={17}/> Dashboard</button>
         <button className={section === 'orders' ? 'active' : ''} onClick={() => setSection('orders')}><Truck size={17}/> Orders</button>
       </nav>
@@ -421,7 +423,7 @@ export default function AdminDashboard() {
     </header>
 
     <main className="admin-main">
-      {section === 'dashboard'
+      {section === 'products' ? <ProductManager/> : section === 'dashboard'
         ? <section>
           <div className="admin-page-heading">
             <div><p className="admin-eyebrow">STORE ADMINISTRATION</p><h1>Dashboard</h1><p>Order activity at a glance.</p></div>

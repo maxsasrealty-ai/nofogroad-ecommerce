@@ -2,6 +2,7 @@ import { Check, Package, Truck } from 'lucide-react'
 import { colors, images, money, packs } from '../store'
 
 function getItemDetails(item) {
+  if (item.product) return { ...item.product, colorLabel: item.product.selectedColor }
   const pack = packs.find(value => value.id === item.pack)
   const color = colors.find(value => value.id === item.color)
   return {

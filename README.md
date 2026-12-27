@@ -104,3 +104,11 @@ COD and Razorpay order endpoints reject bodies larger than 16 KiB. Payment statu
 All prices, rates, features, payment badges, specifications, offers, legal copy and reviews should be checked against the actual business. No product performance has been tested; the fog comparison is a visual simulation, not evidence. Replace placeholder content with verified supplier data, authentic images/reviews, support details and actual business policies. Shipment tracking, analytics and stock counts are not implemented.
 
 Images were generated as temporary placeholders using the built-in image generation tool. Brief: four original square product/lifestyle catalog views (orange and graphite silicone deflectors, Indian rider, winter-kit flat lay), no text or logos. They are concept mockups, not photos of a verified physical product.
+
+## Product pages
+
+Apply supabase/migrations/20261227000000_product_pages.sql after the existing migrations in a staging project first. Use the existing Supabase and Razorpay configuration. The original storefront at / remains separately configured in src/store.js.
+
+In /admin open Products → New product. Supply an HTTPS image, URL slug, whole-rupee price and product details. Choose Studio or Editorial, preview and save the draft. Publish to enable checkout at /p/<slug>. Unpublish before editing. Duplication creates an independent SKU with unlimited stock. Each page currently sells one unit of one SKU via Buy now. The existing payment and order functions receive the product UUID. Unpublishing deactivates that SKU for new orders. Existing orders are retained.
+
+Run node --test and npm run build. Run tests/pages.sql only on a disposable migrated database with an authenticated admin fixture and a test runner able to switch roles. Before release, verify Razorpay test capture, order details in admin and Meta consent/deduplication on staging.
