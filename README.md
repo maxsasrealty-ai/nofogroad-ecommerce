@@ -135,3 +135,9 @@ Apply migrations through 20261227050000_schedule.sql to an isolated Supabase sta
 ## Storefront isolation
 
 The entry point lazy-loads admin, the riding store and catalog separately. Keep SKU-specific mappings in each storefront. The shared checkout accepts normalized cart items and submits only product IDs and quantities. Keep preview credentials branch-scoped and Meta tracking off outside approved environments.
+
+### Collection homepage and Classic pages
+
+The homepage lists the existing mask at /anti-fog-mask plus published product pages grouped by category. The original /p/<slug> links remain valid. Direct links use /<slug>. Keep system paths reserved in src/lib/productPage.js.
+
+In Admin → New product, choose NoFogRoad Classic. Name generates an editable URL before saving. Enter a selling price, size and colour. Add one to eight gallery photos, choose a palette or match the cover, and enter one feature per line. Image sampling requires cross-origin image access. Other media blocks appear below the purchase area. Save draft, review and publish. Design settings travel with the versioned sections. Studio and Editorial remain available as simpler layouts.

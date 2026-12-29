@@ -1,3 +1,4 @@
+import { designOf,theme } from '../../lib/design'
 import { useCallback, useEffect, useState } from 'react'
 import { brand } from '../../core/store.js'
 import { supabase } from '../../core/supabase.js'
@@ -20,6 +21,7 @@ function record(page, click=false) {
 
 export default function ProductPage({ slug }) {
   const [page, setPage] = useState(null)
+  const [qty,setQty]=useState(1)
   const [selected, select] = useState(null)
   const [message, setMessage] = useState('Loading product…')
   const [request, setRequest] = useState(null)
@@ -60,16 +62,17 @@ export default function ProductPage({ slug }) {
 
   if (!page) return <main className="container section-space" role="status">{message} <a href="/">Home</a></main>
   const product = selected || page.products
-  const cart = [pageItem(product, 1)]
+  const cart = [pageItem(product, qty)]
   const event = { content_ids:[product.id], content_type:'product', currency:'INR' }
   function chooseVariant(next) {
     select(next)
     trackMetaEvent('ViewContent', { ...event, content_ids:[next.id], value:next.price_paise/100 })
   }
-  function buy() {
+  function buy(quantity=1) {
+    setQty(quantity)
     record(page,true)
     setRequest(crypto.randomUUID())
-    trackMetaEvent('InitiateCheckout', { ...event, num_items:1, value:product.price_paise / 100 })
+    trackMetaEvent('InitiateCheckout', { ...event, num_items:quantity, value:quantity*product.price_paise / 100 })
   }
   function complete(order, items) {
     if (!order?.order_id) return
@@ -83,7 +86,7 @@ export default function ProductPage({ slug }) {
     } catch {}
     trackMetaEvent('Purchase', { ...event, value:Number(order.total_amount_paise)/100 }, 'purchase_' + order.order_id)
   }
-  return <main>
+  return <main style={theme(designOf(page.sections))}>
     <ProductLayout product={product} template={page.layout} options={page.options} onSelect={chooseVariant} sections={page.sections} onBuy={buy}/>
     {ask && <div className="consent-banner" role="dialog" aria-label="Marketing consent">
       <p>Allow optional marketing analytics?</p>
