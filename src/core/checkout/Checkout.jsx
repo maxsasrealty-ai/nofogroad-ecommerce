@@ -1,9 +1,10 @@
-import { productSlug } from '../lib/productPage'
+import { checkoutLines } from './lines.js'
+import { productSlug } from '../../lib/productPage'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, LockKeyhole, Truck } from 'lucide-react'
-import { colors, images, money, packs, productIds } from '../store'
-import { supabase } from '../lib/supabase'
-import { getAttribution, trackMetaEvent } from '../lib/metaPixel'
+import { brand, money } from '../store.js'
+import { supabase } from '../supabase.js'
+import { getAttribution, trackMetaEvent } from '../tracking/metaPixel.js'
 
 const pageSlug = productSlug(window.location.pathname)
 const suffix = pageSlug ? ':' + pageSlug : ''
@@ -109,23 +110,6 @@ function getStoredPendingPayment(signature) {
   }
 }
 
-function getProduct(item) {
-  if (item.product) return item.product
-  const pack = packs.find(value => value.id === item.pack)
-  const color = colors.find(value => value.id === item.color)
-  const productId = item.pack === 'winter'
-    ? productIds.winter
-    : item.color === 'black' ? productIds.singleBlack : productIds.singleOrange
-
-  return {
-    pack,
-    color,
-    productId,
-    image: item.pack === 'winter' ? images[1] : images[color.image],
-    selectedColor: item.pack === 'winter' ? 'Orange + graphite' : color.label,
-  }
-}
-
 function normalizePhone(value) {
   let digits = value.replace(/\D/g, '')
   if (digits.length === 12 && digits.startsWith('91')) digits = digits.slice(2)
@@ -145,7 +129,7 @@ export default function Checkout({ cart, idempotencyKey, onSuccess }) {
   const submittingRef = useRef(false)
   const paymentInfoTrackedRef = useRef(false)
   const subtotal = cart.reduce((sum, item) => {
-    const { pack } = getProduct(item)
+    const { pack } = item.product
     return sum + pack.price * item.qty
   }, 0)
 
@@ -247,10 +231,7 @@ export default function Checkout({ cart, idempotencyKey, onSuccess }) {
         checkout_authorization_token: checkoutAuthorizationToken,
         customer: { ...customer, customer_phone: phone },
         attribution: getAttribution(),
-        items: cart.map(item => ({
-          product_id: getProduct(item).productId,
-          quantity: item.qty,
-        })),
+        items: checkoutLines(cart),
       },
     })
     if (requestError) throw await getFunctionError(requestError, 'We could not prepare online payment. Your cart is unchanged.')
@@ -271,7 +252,7 @@ export default function Checkout({ cart, idempotencyKey, onSuccess }) {
       key: data.razorpay_key_id,
       amount: data.total_amount_paise,
       currency: data.currency,
-      name: 'NoFogRoad',
+      name: brand.name,
       description: 'Order ' + data.order_number,
       order_id: data.razorpay_order_id,
       prefill: {
@@ -414,7 +395,7 @@ export default function Checkout({ cart, idempotencyKey, onSuccess }) {
         <h3>Order summary</h3>
         <div className="checkout-items">
           {cart.map(item => {
-            const product = getProduct(item)
+            const product = item.product
             return <div className="checkout-item" key={item.id}>
               <img src={product.image.src} alt={product.image.alt}/>
               <div className="checkout-item-copy">

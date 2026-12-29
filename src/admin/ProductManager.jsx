@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
-import { supabase } from '../lib/supabase'
-import { ProductLayout } from './templates'
-import Builder from './Builder'
-import { money } from '../store'
+import { supabase } from '../core/supabase.js'
+import { ProductLayout } from '../storefronts/catalog/templates.jsx'
+import Builder from './Builder.jsx'
+import { money } from '../core/store.js'
 
 const blank = { options:[], sections:[], challenger:'', name:'', slug:'', image_url:'', description:'', template:'studio',
   variant:'Standard', color:'Standard', price_paise:0 }

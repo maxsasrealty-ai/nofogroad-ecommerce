@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, ZoomIn } from 'lucide-react'
-import { images } from '../store'
+import { images } from './store.js'
 export function Photo({ image, className = '', ...props }) {
   return <div className={'photo '+className} {...props}><img src={image.src} alt={image.alt} onError={e=>{e.currentTarget.style.display='none'}}/><span className="photo-fallback">{image.caption}</span></div>
 }

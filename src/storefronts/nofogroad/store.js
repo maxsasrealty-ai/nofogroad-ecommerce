@@ -1,10 +1,6 @@
-// Store brand, product details, policies and FAQs.
-export const brand = {
-  name: 'NoFogRoad',
-  tagline: 'Designed for the ride.',
-  email: 'luxuryaureum@gmail.com'
-}
-const asset = filename => `${import.meta.env.BASE_URL}images/${filename}`
+import { brand } from '../../core/store.js'
+export { brand, money } from '../../core/store.js'
+const asset = filename => `${import.meta.env?.BASE_URL ?? "/"}images/${filename}`
 export const images = [
   { src: asset('img_main/1.jpg'), alt: 'Rider wearing a black balaclava with an orange breath deflector', caption: 'Worn fit' },
   { src: asset('img_main/2.jpg'), alt: 'Rider in winter gear with orange and graphite breath deflectors', caption: 'Winter riding' },
@@ -27,13 +23,6 @@ export const productIds = {
   singleOrange: '5a7738ba-0ddb-4ef0-9d8b-1e9f4f6b0001',
   singleBlack: '5a7738ba-0ddb-4ef0-9d8b-1e9f4f6b0002',
   winter: '5a7738ba-0ddb-4ef0-9d8b-1e9f4f6b0003',
-}
-export const currencies = {
-  INR: { locale: 'en-IN', rate: 1 },
-}
-export const money = (amount, currency = 'INR') => {
-  const { locale, rate } = currencies[currency] || currencies.INR
-  return new Intl.NumberFormat(locale, { style: 'currency', currency: currencies[currency] ? currency : 'INR', maximumFractionDigits: currency === 'INR' ? 0 : 2 }).format(amount * rate)
 }
 export const benefits = [
   'Flexible silicone construction',

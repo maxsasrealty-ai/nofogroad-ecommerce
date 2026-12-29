@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { supabase } from '../lib/supabase'
+import { supabase } from '../core/supabase.js'
 
 export default function SkuReport({ sku, onChange }) {
   const [rows,setRows] = useState([])

@@ -1,13 +1,22 @@
-import React from 'react'
+import React, { lazy, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
-import ProductPage from './components/ProductPage'
 import { productSlug } from './lib/productPage'
-import App from './App'
-import AdminDashboard from './components/AdminDashboard'
 import './styles.css'
-const slug = productSlug(window.location.pathname)
-const isProduct = window.location.pathname.startsWith('/p/')
-const isAdminRoute = window.location.pathname.replace(/\/+$/, '') === '/admin'
+
+const Admin = lazy(() => import('./admin/AdminDashboard.jsx'))
+const Product = lazy(() => import('./storefronts/catalog/ProductPage.jsx'))
+const Riding = lazy(() => import('./storefronts/nofogroad/App.jsx'))
+
+function StoreRouter({ path }) {
+  if (path.replace(/\/+$/, '') === '/admin') return <Admin/>
+  if (path.startsWith('/p/')) return <Product slug={productSlug(path)}/>
+  return <Riding/>
+}
+
 createRoot(document.getElementById('root')).render(
-  <React.StrictMode>{isAdminRoute ? <AdminDashboard /> : isProduct ? <ProductPage slug={slug}/> : <App />}</React.StrictMode>,
+  <React.StrictMode>
+    <Suspense fallback={<p role="status">Loading…</p>}>
+      <StoreRouter path={window.location.pathname}/>
+    </Suspense>
+  </React.StrictMode>,
 )

@@ -1,7 +1,7 @@
 import { ArrowRight, Minus, Plus, ShoppingBag, Trash2, Truck } from 'lucide-react'
-import { colors, images, money, packs } from '../store'
-import Overlay from './Overlay'
-import { Photo } from './Gallery'
+import { colors, images, money, packs } from './store.js'
+import Overlay from '../../shared/Overlay.jsx'
+import { Photo } from './Gallery.jsx'
 export default function Cart({cart,currency,changeQty,remove,onClose,onCheckout}) {
   const total = cart.reduce((s,item)=>s+packs.find(p=>p.id===item.pack).price*item.qty,0)
   return <Overlay title="Your bag" drawer onClose={onClose}>

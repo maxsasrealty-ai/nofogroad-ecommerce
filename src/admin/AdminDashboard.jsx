@@ -1,12 +1,12 @@
-import Inventory from './Inventory'
-import SkuReport from './SkuReport'
-import ProductManager from './ProductManager'
+import Inventory from './Inventory.jsx'
+import SkuReport from './SkuReport.jsx'
+import ProductManager from './ProductManager.jsx'
 import { useEffect, useState } from 'react'
 import {
   Check, ChevronLeft, ChevronRight, CircleAlert, CircleCheck,
   Clock3, IndianRupee, LogOut, Package, Search, ShieldCheck, Truck, X,
 } from 'lucide-react'
-import { supabase } from '../lib/supabase'
+import { supabase } from '../core/supabase.js'
 import './AdminDashboard.css'
 
 const ORDER_STATUSES = [

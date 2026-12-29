@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { supabase } from '../lib/supabase'
-import { money } from '../store'
+import { supabase } from '../core/supabase.js'
+import { money } from '../core/store.js'
 
 export default function Inventory({ openOrder }) {
   const [data,setData] = useState({items:[],alerts:[]})

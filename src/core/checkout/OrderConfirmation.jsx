@@ -1,16 +1,5 @@
 import { Check, Package, Truck } from 'lucide-react'
-import { colors, images, money, packs } from '../store'
-
-function getItemDetails(item) {
-  if (item.product) return { ...item.product, colorLabel: item.product.selectedColor }
-  const pack = packs.find(value => value.id === item.pack)
-  const color = colors.find(value => value.id === item.color)
-  return {
-    pack,
-    image: item.pack === 'winter' ? images[1] : images[color.image],
-    colorLabel: item.pack === 'winter' ? 'Orange + graphite' : color.label,
-  }
-}
+import { money } from '../store.js'
 
 export default function OrderConfirmation({ confirmation, onClose }) {
   const { order, cart } = confirmation
@@ -27,12 +16,12 @@ export default function OrderConfirmation({ confirmation, onClose }) {
     </p>
     <div className="checkout-items confirmation-items">
       {cart.map(item => {
-        const product = getItemDetails(item)
+        const product = item.product
         return <div className="checkout-item" key={item.id}>
           <img src={product.image.src} alt={product.image.alt}/>
           <div className="checkout-item-copy">
             <strong>{product.pack.name}</strong>
-            <span>{product.colorLabel} · Qty {item.qty}</span>
+            <span>{product.selectedColor} · Qty {item.qty}</span>
           </div>
           <strong>{money(product.pack.price * item.qty)}</strong>
         </div>
