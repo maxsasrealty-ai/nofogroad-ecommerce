@@ -1,3 +1,4 @@
+import '../storefronts/catalog/productPages.css'
 import { useEffect, useState } from 'react'
 import { supabase } from '../core/supabase.js'
 import { ProductLayout } from '../storefronts/catalog/templates.jsx'
@@ -7,15 +8,18 @@ import { money } from '../core/store.js'
 const blank = { options:[], sections:[], challenger:'', name:'', slug:'', image_url:'', description:'', template:'studio',
   variant:'Standard', color:'Standard', price_paise:0 }
 
-export default function ProductManager() {
+export default function ProductManager({ startNew=false, onStarted }) {
   const [pages, setPages] = useState([])
-  const [draft, setDraft] = useState(null)
+  const [draft, setDraft] = useState(startNew ? blank : null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [loading,setLoading] = useState(true)
+  useEffect(()=>{ if (startNew) onStarted?.() },[startNew])
   async function refresh() {
     const result = await supabase.rpc('admin_workspace')
     if (result.error) setError('Cannot load products. Check admin access and the product pages migration.')
     else setPages(result.data)
+    setLoading(false)
   }
   useEffect(() => { void refresh() }, [])
   async function save(action, page) {
@@ -43,6 +47,7 @@ export default function ProductManager() {
       {!draft && <button className="admin-primary-button" onClick={() => setDraft(blank)}>New product</button>}
     </div>
     {error && <p role="alert" className="admin-alert">{error}</p>}
+    {!draft && !error && !pages.length && <article><p>{loading ? 'Loading pages…' : 'No custom pages yet. The original riding store is managed separately. Its three SKUs are in Inventory.'}</p></article>}
     {draft ? <>
       <form onSubmit={e => { e.preventDefault(); if (!busy) void save(draft.revision ? 'stage' : 'create', draft) }}>
         {field('name','Product name',160)}

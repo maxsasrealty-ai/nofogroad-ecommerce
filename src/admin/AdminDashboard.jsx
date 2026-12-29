@@ -251,6 +251,7 @@ function OrderDetails({ orderId, onClose, onChanged }) {
 }
 
 export default function AdminDashboard() {
+  const [newProduct,setNewProduct] = useState(false)
   const [sku,setSku] = useState('')
   const [user, setUser] = useState(null)
   const [authLoading, setAuthLoading] = useState(true)
@@ -436,7 +437,7 @@ export default function AdminDashboard() {
       <a className="admin-brand" href="/" aria-label="NoFogRoad storefront">NOFOG<span>ROAD</span></a>
       <nav className="admin-nav" aria-label="Admin navigation">
         <button className={section === 'inventory' ? 'active' : ''} onClick={() => setSection('inventory')}>Inventory</button>
-        <button className={section === 'products' ? 'active' : ''} onClick={() => setSection('products')}>Products</button>
+        <button className={section === 'products' ? 'active' : ''} onClick={() => { setNewProduct(false); setSection('products') }}>Products</button>
         <button className={section === 'dashboard' ? 'active' : ''} onClick={() => setSection('dashboard')}><Package size={17}/> Dashboard</button>
         <button className={section === 'orders' ? 'active' : ''} onClick={() => setSection('orders')}><Truck size={17}/> Orders</button>
       </nav>
@@ -447,11 +448,26 @@ export default function AdminDashboard() {
     </header>
 
     <main className="admin-main">
-      {section === 'inventory' ? <Inventory key={refreshVersion} openOrder={setSelectedOrderId}/> : section === 'products' ? <ProductManager/> : section === 'dashboard'
+      {section === 'inventory' ? <Inventory key={refreshVersion} openOrder={setSelectedOrderId}/> : section === 'products' ? <ProductManager startNew={newProduct} onStarted={()=>setNewProduct(false)}/> : section === 'dashboard'
         ? <section>
           <div className="admin-page-heading">
             <div><p className="admin-eyebrow">STORE ADMINISTRATION</p><h1>Dashboard</h1><p>Order activity at a glance.</p></div>
             <button className="admin-primary-button" onClick={() => setSection('orders')}>View orders <ChevronRight size={17}/></button>
+          </div>
+          <div className="store-tools">
+            <div>
+              <small>PRODUCT PAGES</small>
+              <h2>Launch a product</h2>
+              <p>Set pricing, add photos and variants, then preview before publishing.</p>
+              <button className="admin-primary-button" onClick={()=>{setNewProduct(true);setSection('products')}}>+ New product</button>
+              <button className="admin-text-button" onClick={()=>setSection('products')}>Manage pages</button>
+            </div>
+            <div>
+              <small>INVENTORY</small>
+              <h2>Stock &amp; payment review</h2>
+              <p>Check available units, reserved stock and orders that need attention.</p>
+              <button className="admin-secondary-button" onClick={()=>setSection('inventory')}>Manage inventory</button>
+            </div>
           </div>
           {summaryError && <div className="admin-alert" role="alert">{summaryError}</div>}
           {!summary
