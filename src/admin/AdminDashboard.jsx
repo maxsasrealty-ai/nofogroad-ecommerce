@@ -49,16 +49,30 @@ function Login({ onLogin, busy, error, configured }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
 
-  function submit(event) {
+  const staging = import.meta.env.VITE_SUPABASE_URL === 'https://rcieukxsuwrldhrbyiwd.supabase.co'
+  const [signup,setSignup] = useState(false)
+  const [message,setMessage] = useState('')
+  const [sending,setSending] = useState(false)
+
+  async function submit(event) {
     event.preventDefault()
-    onLogin(email.trim(), password)
+    if (!signup || !staging) return onLogin(email.trim(), password)
+    setSending(true)
+    try {
+      const {error} = await supabase.auth.signUp({email:email.trim(),password})
+      if (error) { setMessage(error.message); return }
+      setMessage('Check your email, confirm and return to this page to sign in. Only the nominated account receives admin access.')
+      setPassword('')
+      setSignup(false)
+    } catch { setMessage('Check your connection and retry.') }
+    finally { setSending(false) }
   }
 
   return <main className="admin-login-page">
     <section className="admin-login-card">
       <a className="admin-brand" href="/" aria-label="NoFogRoad home">NOFOG<span>ROAD</span></a>
       <div className="admin-login-icon"><ShieldCheck size={23}/></div>
-      <h1>Admin sign in</h1>
+      <h1>{staging?'Staging admin':'Admin sign in'}</h1>
       <p>Sign in with an authorized account to manage store orders.</p>
       {!configured
         ? <div className="admin-alert" role="alert">Admin sign in is unavailable because Supabase is not configured.</div>
@@ -69,12 +83,17 @@ function Login({ onLogin, busy, error, configured }) {
           </label>
           <label className="admin-field">
             <span>Password</span>
-            <input type="password" name="password" autoComplete="current-password" required value={password} onChange={event => setPassword(event.target.value)} disabled={busy}/>
+            <input type="password" name="password" minLength={signup?12:undefined} autoComplete={signup?'new-password':'current-password'} required value={password} onChange={event => setPassword(event.target.value)} disabled={busy}/>
           </label>
           {error && <div className="admin-alert" role="alert">{error}</div>}
-          <button className="admin-primary-button admin-login-button" type="submit" disabled={busy}>
-            {busy ? 'Signing in…' : 'Sign in'}
+          <button className="admin-primary-button admin-login-button" type="submit" disabled={busy || sending}>
+            {signup ? 'Create staging account' : busy ? 'Signing in…' : 'Sign in'}
           </button>
+          {staging && <button type="button" disabled={busy || sending} onClick={()=>{setSignup(!signup);setMessage('');setPassword('')}}>
+            {signup?'Back to sign in':'First time? Set up staging login'}
+          </button>}
+          {signup && <p>Use a unique staging password of at least 12 characters.</p>}
+          {message && <p role="status">{message}</p>}
         </form>}
       <a className="admin-back-link" href="/">Back to storefront</a>
     </section>
