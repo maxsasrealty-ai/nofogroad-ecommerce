@@ -1,14 +1,15 @@
+import { ridingCart } from './checkout.js'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowDown, ArrowRight, ArrowUpRight, Check, CircleHelp, CloudFog, Headphones, Menu, Mountain, Package, ShieldCheck, ShoppingBag, Thermometer, Truck, Wind, X } from 'lucide-react'
-import { brand, benefits, colors, details, faqs, images, money, packs, policies, productIds } from './store'
-import Accordion from './components/Accordion'
-import Cart from './components/Cart'
-import Gallery, { Photo } from './components/Gallery'
-import Overlay from './components/Overlay'
-import CircularCarousel from './components/CircularCarousel'
-import Checkout from './components/Checkout'
-import OrderConfirmation from './components/OrderConfirmation'
-import { getMarketingConsent, setMarketingConsent, trackMetaEvent } from './lib/metaPixel'
+import { brand, benefits, colors, details, faqs, images, money, packs, policies, productIds } from './store.js'
+import Accordion from './Accordion.jsx'
+import Cart from './Cart.jsx'
+import Gallery, { Photo } from './Gallery.jsx'
+import Overlay from '../../shared/Overlay.jsx'
+import CircularCarousel from './CircularCarousel.jsx'
+import Checkout from '../../core/checkout/Checkout.jsx'
+import OrderConfirmation from '../../core/checkout/OrderConfirmation.jsx'
+import { getMarketingConsent, setMarketingConsent, trackMetaEvent } from '../../core/tracking/metaPixel.js'
 const nav = [{ label:'Home', href:'#home' },{ label:'Shop', href:'#shop' },{ label:'FAQ', href:'#faq' },{ label:'Contact', href:'#contact' }]
 const STORAGE = 'clearstride:cart:v1'
 const CHECKOUT_STORAGE = 'clearstride:checkout-request:v1'
@@ -149,7 +150,7 @@ function App(){
   const completeOrder=(order,orderedCart)=>{
     if (order?.order_id) {
       trackMetaEvent('Purchase',{
-        content_ids:orderedCart.map(item=>item.pack==='winter'?productIds.winter:(item.color==='black'?productIds.singleBlack:productIds.singleOrange)),
+        content_ids:orderedCart.map(item=>item.product.productId),
         content_type:'product',
         value:Number(order.total_amount_paise)/100,
         currency:'INR',
@@ -249,7 +250,7 @@ function App(){
     {overlay==='zoom' && <Overlay title={images[active].caption} onClose={closeOverlay}><Photo image={images[active]} className="zoom-photo"/></Overlay>}
     {overlay==='size' && <Overlay title="Fit guide" onClose={closeOverlay}><div className="modal-body"><p>Check fit with your helmet and ensure breathing, visibility and movement are not restricted. For fit questions, contact <a href={`mailto:${brand.email}`}>{brand.email}</a>.</p></div></Overlay>}
     {overlay==='track' && <Overlay title="Track your order" onClose={closeOverlay}><div className="modal-body"><p>For a delivery update, email support with your order reference.</p><a className="primary-button" href={`mailto:${brand.email}?subject=${encodeURIComponent('Order delivery update')}&body=${encodeURIComponent('Please include your order reference here: ')}`}>Email support <ArrowRight size={18}/></a><p><a href={`mailto:${brand.email}`}>{brand.email}</a></p></div></Overlay>}
-    {overlay==='checkout' && <Overlay title="Checkout" onClose={closeOverlay} className="checkout-modal"><Checkout cart={cart} idempotencyKey={checkoutRequestId} onSuccess={completeOrder}/></Overlay>}
+    {overlay==='checkout' && <Overlay title="Checkout" onClose={closeOverlay} className="checkout-modal"><Checkout cart={ridingCart(cart)} idempotencyKey={checkoutRequestId} onSuccess={completeOrder}/></Overlay>}
     {overlay==='order-confirmation' && confirmation && <Overlay title="Order confirmation" onClose={closeOverlay} className="confirmation-modal"><OrderConfirmation confirmation={confirmation} onClose={closeOverlay}/></Overlay>}
     {overlay==='contact' && <Overlay title="Contact Us" onClose={closeOverlay}><div className="modal-body"><a href={`mailto:${brand.email}`}>{brand.email}</a></div></Overlay>}
     {Object.hasOwn(policies,overlay) && <Overlay title={overlay} onClose={closeOverlay}><div className="modal-body"><p>{policies[overlay]}</p></div></Overlay>}

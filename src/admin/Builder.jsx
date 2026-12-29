@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
-import { supabase } from '../lib/supabase'
+import { supabase } from '../core/supabase.js'
 import { moveBlock } from '../lib/productPage'
-import { templates } from './templates'
+import { templates } from '../storefronts/catalog/templates.jsx'
 
 export default function Builder({ draft, setDraft, busy, setBusy, setError }) {
   const { options, sections } = draft

@@ -134,6 +134,9 @@ Deno.serve(async request => {
       console.error('Could not create local Razorpay order:', createError.code)
       return jsonResponse(500, { error: 'We could not prepare your payment. Your cart is unchanged.' }, origin)
     }
+    if (localOrder.error === 'checkout_expired') {
+      return jsonResponse(409, { error: 'Checkout expired. Start a new checkout to retry safely.' }, origin)
+    }
     if (localOrder.error) {
       const status = localOrder.error === 'rate_limited' ? 429 : 400
       return jsonResponse(status, {

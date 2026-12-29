@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
-import { brand } from '../store'
-import { supabase } from '../lib/supabase'
-import { pageItem, chooseLayout } from '../lib/productPage'
-import { getMarketingConsent, setMarketingConsent, trackMetaEvent } from '../lib/metaPixel'
-import Overlay from './Overlay'
-import Checkout from './Checkout'
-import OrderConfirmation from './OrderConfirmation'
+import { brand } from '../../core/store.js'
+import { supabase } from '../../core/supabase.js'
+import { pageItem, chooseLayout } from '../../lib/productPage'
+import { getMarketingConsent, setMarketingConsent, trackMetaEvent } from '../../core/tracking/metaPixel.js'
+import Overlay from '../../shared/Overlay.jsx'
+import Checkout from '../../core/checkout/Checkout.jsx'
+import OrderConfirmation from '../../core/checkout/OrderConfirmation.jsx'
 import './productPages.css'
 
-import { ProductLayout } from './templates'
+import { ProductLayout } from './templates.jsx'
 
 function record(page, click=false) {
   if (!page.challenger || !getMarketingConsent() || (click && page.clicked)) return

@@ -1,4 +1,4 @@
-import { brand, money } from '../store'
+import { brand, money } from '../../core/store.js'
 
 function Standard({ product, template, onBuy, picker }) {
   const soldOut = product.stock_quantity === 0

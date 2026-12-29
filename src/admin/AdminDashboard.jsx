@@ -1,11 +1,12 @@
-import SkuReport from './SkuReport'
-import ProductManager from './ProductManager'
+import Inventory from './Inventory.jsx'
+import SkuReport from './SkuReport.jsx'
+import ProductManager from './ProductManager.jsx'
 import { useEffect, useState } from 'react'
 import {
   Check, ChevronLeft, ChevronRight, CircleAlert, CircleCheck,
   Clock3, IndianRupee, LogOut, Package, Search, ShieldCheck, Truck, X,
 } from 'lucide-react'
-import { supabase } from '../lib/supabase'
+import { supabase } from '../core/supabase.js'
 import './AdminDashboard.css'
 
 const ORDER_STATUSES = [
@@ -48,16 +49,30 @@ function Login({ onLogin, busy, error, configured }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
 
-  function submit(event) {
+  const staging = import.meta.env.VITE_SUPABASE_URL === 'https://rcieukxsuwrldhrbyiwd.supabase.co'
+  const [signup,setSignup] = useState(false)
+  const [message,setMessage] = useState('')
+  const [sending,setSending] = useState(false)
+
+  async function submit(event) {
     event.preventDefault()
-    onLogin(email.trim(), password)
+    if (!signup || !staging) return onLogin(email.trim(), password)
+    setSending(true)
+    try {
+      const {error} = await supabase.auth.signUp({email:email.trim(),password})
+      if (error) { setMessage(error.message); return }
+      setMessage('Check your email, confirm and return to this page to sign in. Only the nominated account receives admin access.')
+      setPassword('')
+      setSignup(false)
+    } catch { setMessage('Check your connection and retry.') }
+    finally { setSending(false) }
   }
 
   return <main className="admin-login-page">
     <section className="admin-login-card">
       <a className="admin-brand" href="/" aria-label="NoFogRoad home">NOFOG<span>ROAD</span></a>
       <div className="admin-login-icon"><ShieldCheck size={23}/></div>
-      <h1>Admin sign in</h1>
+      <h1>{staging?'Staging admin':'Admin sign in'}</h1>
       <p>Sign in with an authorized account to manage store orders.</p>
       {!configured
         ? <div className="admin-alert" role="alert">Admin sign in is unavailable because Supabase is not configured.</div>
@@ -68,12 +83,17 @@ function Login({ onLogin, busy, error, configured }) {
           </label>
           <label className="admin-field">
             <span>Password</span>
-            <input type="password" name="password" autoComplete="current-password" required value={password} onChange={event => setPassword(event.target.value)} disabled={busy}/>
+            <input type="password" name="password" minLength={signup?12:undefined} autoComplete={signup?'new-password':'current-password'} required value={password} onChange={event => setPassword(event.target.value)} disabled={busy}/>
           </label>
           {error && <div className="admin-alert" role="alert">{error}</div>}
-          <button className="admin-primary-button admin-login-button" type="submit" disabled={busy}>
-            {busy ? 'Signing in…' : 'Sign in'}
+          <button className="admin-primary-button admin-login-button" type="submit" disabled={busy || sending}>
+            {signup ? 'Create staging account' : busy ? 'Signing in…' : 'Sign in'}
           </button>
+          {staging && <button type="button" disabled={busy || sending} onClick={()=>{setSignup(!signup);setMessage('');setPassword('')}}>
+            {signup?'Back to sign in':'First time? Set up staging login'}
+          </button>}
+          {signup && <p>Use a unique staging password of at least 12 characters.</p>}
+          {message && <p role="status">{message}</p>}
         </form>}
       <a className="admin-back-link" href="/">Back to storefront</a>
     </section>
@@ -231,6 +251,7 @@ function OrderDetails({ orderId, onClose, onChanged }) {
 }
 
 export default function AdminDashboard() {
+  const [newProduct,setNewProduct] = useState(false)
   const [sku,setSku] = useState('')
   const [user, setUser] = useState(null)
   const [authLoading, setAuthLoading] = useState(true)
@@ -415,7 +436,8 @@ export default function AdminDashboard() {
     <header className="admin-header">
       <a className="admin-brand" href="/" aria-label="NoFogRoad storefront">NOFOG<span>ROAD</span></a>
       <nav className="admin-nav" aria-label="Admin navigation">
-        <button className={section === 'products' ? 'active' : ''} onClick={() => setSection('products')}>Products</button>
+        <button className={section === 'inventory' ? 'active' : ''} onClick={() => setSection('inventory')}>Inventory</button>
+        <button className={section === 'products' ? 'active' : ''} onClick={() => { setNewProduct(false); setSection('products') }}>Products</button>
         <button className={section === 'dashboard' ? 'active' : ''} onClick={() => setSection('dashboard')}><Package size={17}/> Dashboard</button>
         <button className={section === 'orders' ? 'active' : ''} onClick={() => setSection('orders')}><Truck size={17}/> Orders</button>
       </nav>
@@ -426,11 +448,26 @@ export default function AdminDashboard() {
     </header>
 
     <main className="admin-main">
-      {section === 'products' ? <ProductManager/> : section === 'dashboard'
+      {section === 'inventory' ? <Inventory key={refreshVersion} openOrder={setSelectedOrderId}/> : section === 'products' ? <ProductManager startNew={newProduct} onStarted={()=>setNewProduct(false)}/> : section === 'dashboard'
         ? <section>
           <div className="admin-page-heading">
             <div><p className="admin-eyebrow">STORE ADMINISTRATION</p><h1>Dashboard</h1><p>Order activity at a glance.</p></div>
             <button className="admin-primary-button" onClick={() => setSection('orders')}>View orders <ChevronRight size={17}/></button>
+          </div>
+          <div className="store-tools">
+            <div>
+              <small>PRODUCT PAGES</small>
+              <h2>Launch a product</h2>
+              <p>Set pricing, add photos and variants, then preview before publishing.</p>
+              <button className="admin-primary-button" onClick={()=>{setNewProduct(true);setSection('products')}}>+ New product</button>
+              <button className="admin-text-button" onClick={()=>setSection('products')}>Manage pages</button>
+            </div>
+            <div>
+              <small>INVENTORY</small>
+              <h2>Stock &amp; payment review</h2>
+              <p>Check available units, reserved stock and orders that need attention.</p>
+              <button className="admin-secondary-button" onClick={()=>setSection('inventory')}>Manage inventory</button>
+            </div>
           </div>
           {summaryError && <div className="admin-alert" role="alert">{summaryError}</div>}
           {!summary
