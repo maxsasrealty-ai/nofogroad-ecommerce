@@ -34,3 +34,15 @@ test('layout remains stable for a session and resets when disabled',()=>{
   assert.equal(chooseLayout({...page,challenger:null},'shirt'),'studio')
   delete globalThis.sessionStorage
 })
+
+import {photoTheme, designOf, slugify} from '../src/lib/design.js'
+test('direct product paths keep old links and protect system routes',()=>{
+  assert.equal(slugify('Jaat T-Shirt'), 'jaat-t-shirt')
+  assert.equal(productSlug('/jaat-t-shirt'),'jaat-t-shirt')
+  assert.equal(productSlug('/p/jaat-t-shirt/'),'jaat-t-shirt')
+  for(const slug of ['admin','anti-fog-mask','cart','api','assets'])assert.equal(productSlug('/'+slug),null)
+})
+test('photo palette ignores white and transparent pixels',()=>{
+  assert.equal(photoTheme([255,255,255,255,0,255,0,0,255,103,27,255]).accent,'#ff671b')
+  assert.equal(designOf([{kind:'design',gallery:Array(10).fill('https://img.test/photo.jpg')}]).gallery.length,7)
+})

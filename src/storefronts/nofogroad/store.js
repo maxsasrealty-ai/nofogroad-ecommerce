@@ -8,7 +8,7 @@ export const images = [
   { src: asset('img_main/4.jpg'), alt: 'Illustrated three-step guide to wearing the breath deflector with a balaclava', caption: 'How to wear' },
   { src: asset('img_main/5.jpg'), alt: 'Graphite breath deflector shown from front and back', caption: 'Graphite mask' },
   { src: asset('img_main/6.jpg'), alt: 'Illustration showing the breath deflector and downward airflow concept', caption: 'Airflow concept' },
-  { src: asset('img_main/7.jpeg'), alt: 'Close view of a rider wearing the orange breath deflector with glasses', caption: 'Fit in use' },
+  { src: asset('img_main/7.jpg'), alt: 'Close view of a rider wearing the orange breath deflector with glasses', caption: 'Fit in use' },
   { src: asset('img_main/8.jpg'), alt: 'Illustrated comparison of a clear helmet visor and a fogged visor', caption: 'Helmet comparison' },
 ]
 export const colors = [

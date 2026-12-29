@@ -2,6 +2,7 @@
   "rewrites": [
     { "source": "/p/:slug", "destination": "/" },
     { "source": "/admin", "destination": "/" },
-    { "source": "/admin/:path*", "destination": "/" }
+    { "source": "/admin/:path*", "destination": "/" },
+    { "source": "/:slug([a-z0-9-]+)", "destination": "/" }
   ]
 }

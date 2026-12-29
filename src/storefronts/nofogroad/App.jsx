@@ -31,7 +31,7 @@ function loadCart() {
     return Array.isArray(values)?values.filter(v=>v && packs.some(p=>p.id===v.pack) && colors.some(c=>c.id===v.color) && Number.isInteger(v.qty)&&v.qty>0&&v.qty<=99&&v.id===v.pack+':'+v.color):[]
   } catch { return [] }
 }
-function Brand(){return <a className="brand" href="#home"><span className="brand-icon"><Mountain size={25} strokeWidth={2.5}/></span><span>{brand.name}<small>WINTER RIDING GEAR</small></span></a>}
+function Brand(){return <a className="brand" href="/"><span className="brand-icon"><Mountain size={25} strokeWidth={2.5}/></span><span>{brand.name}<small>WINTER RIDING GEAR</small></span></a>}
 function createCheckoutRequestId(){
   return globalThis.crypto?.randomUUID?.() || null
 }
@@ -184,9 +184,9 @@ function App(){
     </div></header>
     <main>
       <section id="shop" className="product-wrap container">
-        <div className="breadcrumb"><a href="#home">Home</a><span>/</span><span>Winter gear</span><span>/</span><strong>Breath deflector</strong></div>
+        <div className="breadcrumb"><a href="/">Home</a><span>/</span><span>Winter gear</span><span>/</span><strong>Breath deflector</strong></div>
         <div className="product-grid">
-          <Gallery active={active} setActive={setActive} onZoom={()=>setOverlay('zoom')}/>
+          <Gallery images={images} active={active} setActive={setActive} onZoom={()=>setOverlay('zoom')}/>
           <section className="product-info">
             <div className="product-category"><span className="status-dot"/> WINTER RIDING ESSENTIAL</div>
             <h1>NoFogRoad<br/>Breath Deflector</h1>

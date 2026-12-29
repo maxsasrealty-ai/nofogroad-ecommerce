@@ -1,6 +1,7 @@
+export const reserved = ['admin','anti-fog-mask','assets','images','p','api','store','checkout','orders','account','login','cart','_vercel']
 export function productSlug(path) {
-  const slug = /^\/p\/([a-z0-9]+(?:-[a-z0-9]+)*)\/?$/.exec(path)?.[1]
-  return slug && slug.length <= 80 ? slug : null
+  const slug = /^\/(?:p\/)?([a-z0-9]+(?:-[a-z0-9]+)*)\/?$/.exec(path)?.[1]
+  return slug && (path.startsWith("/p/") && path.length>3 || !reserved.includes(slug)) && slug.length <= 80 ? slug : null
 }
 
 export function pageItem(product, qty) {

@@ -1,3 +1,5 @@
+import Classic from './Classic'
+import { designOf,theme } from '../../lib/design'
 import { brand, money } from '../../core/store.js'
 
 function Standard({ product, template, onBuy, picker }) {
@@ -10,7 +12,7 @@ function Standard({ product, template, onBuy, picker }) {
       <strong>{money(product.price_paise / 100)}</strong>
       <p>{product.description}</p>
       {picker}
-      <button className="primary-button" disabled={!onBuy || soldOut} onClick={onBuy}>
+      <button className="primary-button" disabled={!onBuy || soldOut} onClick={()=>onBuy(1)}>
         {soldOut ? 'Sold out' : 'Buy now'}
       </button>
       <a href={'mailto:' + brand.email}>Contact support</a>
@@ -20,6 +22,7 @@ function Standard({ product, template, onBuy, picker }) {
 
 // Add trusted React components here. Keys are persisted in product_pages.
 export const templates = {
+  classic: { label:'NoFogRoad Classic', Component:Classic },
   studio: { label:'Studio', Component:Standard },
   editorial: { label:'Editorial', Component:Standard },
 }
@@ -31,9 +34,8 @@ export function ProductLayout({ product, template, onBuy, options=[], onSelect, 
       {options.map((v,i) => <option key={i} value={i}>{v.variant} · {v.color} · {money(v.price_paise/100)}{v.stock_quantity===0?' · Sold out':''}</option>)}
     </select>
   </label> : <p>{product.color}</p>
-  return <>
-    <Component {...{product,template,onBuy,picker}}/>
-    {sections.map((block,i) => {
+  const design=designOf(sections)
+  const blocks=sections.map((block,i) => {
       if (!block || typeof block.text !== 'string') return null
       return <section className="product-block" key={i}>
         {block.kind==='text' ? <p>{block.text}</p> :
@@ -41,6 +43,9 @@ export function ProductLayout({ product, template, onBuy, options=[], onSelect, 
           (block.kind==='video' ? <video controls playsInline preload="metadata" src={block.url} aria-label={block.text}/> :
             <img loading="lazy" src={block.url} alt={block.text}/>)}
       </section>
-    })}
-  </>
+    })
+  return <div style={theme(design)}>
+    <Component {...{product,template,onBuy,picker,options,onSelect,design}}>{blocks}</Component>
+    {Component!==Classic && blocks}
+  </div>
 }

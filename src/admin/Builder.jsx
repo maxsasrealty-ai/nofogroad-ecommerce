@@ -17,8 +17,8 @@ export default function Builder({ draft, setDraft, busy, setBusy, setError }) {
     input.value = ''
     if (!files.length) return
     const extensions = {'image/jpeg':'jpg','image/png':'png','image/webp':'webp','video/mp4':'mp4','video/webm':'webm'}
-    if (files.length + sections.length > 40 || files.some(f=>!extensions[f.type] || f.size>52428800)) {
-      setError('Use JPG, PNG, WebP, MP4 or WebM up to 50 MiB each and at most 40 blocks.')
+    if (files.length + sections.length > 39 || files.some(f=>!extensions[f.type] || f.size>52428800)) {
+      setError('Use JPG, PNG, WebP, MP4 or WebM up to 50 MiB each and at most 39 blocks.')
       return
     }
     setBusy(true)
@@ -40,7 +40,7 @@ export default function Builder({ draft, setDraft, busy, setBusy, setError }) {
   }
 
   return <fieldset disabled={busy} className="builder">
-    <label>Primary layout<select value={draft.template} onChange={e=>patch({template:e.target.value,challenger:''})}>{layouts}</select></label>
+    <h3>Variants & experiments</h3>
     <label>50/50 layout test<select value={draft.challenger || ''} onChange={e=>patch({challenger:e.target.value})}>
       <option value="">Off</option>{layouts.filter(v=>v.key!==draft.template)}
     </select></label>
@@ -67,6 +67,6 @@ export default function Builder({ draft, setDraft, busy, setBusy, setError }) {
       <button type="button" aria-label="Move down" disabled={i===sections.length-1} onClick={()=>move(i,i+1)}>↓</button>
       <button type="button" onClick={()=>patch({sections:sections.filter((_,j)=>j!==i)})}>Remove block</button>
     </div>)}
-    <button type="button" disabled={sections.length>=40} onClick={()=>patch({sections:[...sections,{kind:'text',text:''}]})}>+ Text section</button>
+    <button type="button" disabled={sections.length>=39} onClick={()=>patch({sections:[...sections,{kind:'text',text:''}]})}>+ Text section</button>
   </fieldset>
 }
